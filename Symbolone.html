@@ -18,46 +18,54 @@
             font-family: 'Inter', sans-serif;
             display: flex;
             justify-content: center;
-            align-items: center;
+            align-items: flex-start;
             min-height: 100vh;
             margin: 0;
-            padding: 10px;
+            /* Safe area de 90px para o banner do AdMob não cobrir os botões */
+            padding: 15px 10px 90px 10px; 
         }
 
         .game-container {
             width: 100%;
-            max-width: 420px;
+            max-width: 400px;
             background-color: #FFFEFC;
             border-radius: 20px;
-            padding: 20px 15px;
+            padding: 15px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.05);
             position: relative;
+            display: flex;
+            flex-direction: column;
         }
 
         h1 {
             text-align: center;
             color: #2E4A3D;
-            font-size: 28px;
+            font-size: 24px;
             letter-spacing: 1px;
             margin: 0 0 5px 0;
         }
 
         .subtitle {
             text-align: center;
-            font-size: 13px;
+            font-size: 12px;
             color: #666;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
         }
 
         /* A GRADE 9x9 */
         .board-wrapper {
             position: relative;
-            margin-bottom: 20px;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            margin-bottom: 15px;
         }
 
         #board {
             display: grid;
             grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            width: 100%;
+            height: 100%;
             gap: 0;
             border: 2px solid #2E4A3D;
             border-radius: 12px;
@@ -66,17 +74,16 @@
         }
 
         .cell {
-            aspect-ratio: 1;
-            background-color: #F9F8F3;
             display: flex;
             justify-content: center;
             align-items: center;
-            font-size: 18px;
+            font-size: clamp(14px, 4vw, 20px);
             font-weight: 600;
             color: #2E4A3D;
             cursor: pointer;
             border: 0.5px solid #D1D5D1;
             transition: background 0.2s;
+            background-color: #F9F8F3;
         }
 
         /* Bordas grossas para separar os quadrantes 3x3 */
@@ -89,17 +96,16 @@
         .cell.fixed { background-color: #EFECE0; font-weight: 700; cursor: not-allowed; }
         .cell.selected { background-color: #D3E4DB; }
 
-        /* --- NOVO OVERLAY DE DICAS (GRADE TRANSLÚCIDA) --- */
+        /* OVERLAY DE DICAS */
         #hint-overlay {
             position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background-color: rgba(80, 80, 80, 0.75); /* Cinza translúcido cobrindo tudo */
-            display: flex;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(128, 128, 128, 0.75);
             z-index: 100;
             border-radius: 12px;
             opacity: 1;
             transition: opacity 0.3s ease;
-            pointer-events: none; /* Impede clique no tabuleiro enquanto a dica está ativa */
+            pointer-events: none;
         }
 
         #hint-overlay.hidden {
@@ -107,73 +113,71 @@
             visibility: hidden;
         }
 
-        /* A grade da dica tem que ter exatamente o mesmo tamanho e formato do tabuleiro */
         #hint-grid {
             display: grid;
             grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
             width: 100%;
             height: 100%;
         }
 
         .hint-cell {
-            aspect-ratio: 1;
             display: flex;
             justify-content: center;
             align-items: center;
-            font-size: 18px;
+            font-size: clamp(14px, 4vw, 20px);
             font-weight: 700;
-            color: #FFD700; /* Dourado para destacar sobre o cinza */
+            color: #FFD700;
             text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
         }
-        /* ------------------------------------------------ */
 
-        /* TECLADO DE SÍMBOLOS */
+        /* TECLADO DE SÍMBOLOS (Agora com 9 botões em linha) */
         .symbol-pad {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 8px;
-            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(9, 1fr); /* 9 colunas exatas */
+            gap: 4px; 
+            margin-bottom: 15px;
+            width: 100%;
         }
 
         .symbol-btn {
-            width: 36px;
-            height: 36px;
+            width: 100%;
+            aspect-ratio: 1 / 1;
             border-radius: 50%;
             border: 1px solid #ccc;
             background-color: #F9F8F3;
-            font-size: 16px;
+            font-size: clamp(12px, 3vw, 16px);
             font-weight: 600;
             color: #2E4A3D;
             display: flex;
             justify-content: center;
             align-items: center;
             cursor: pointer;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            padding: 0;
         }
 
         .symbol-btn:active { background-color: #D1D5D1; }
-        .symbol-btn.erase { color: #D32F2F; font-size: 18px; }
 
-        /* BOTÕES DE AÇÃO (LIMPAR, DICAS, NOVO) */
+        /* BOTÕES DE AÇÃO */
         .action-buttons {
             display: flex;
             justify-content: space-between;
-            gap: 10px;
+            gap: 8px;
+            width: 100%;
         }
 
         .btn {
             flex: 1;
             padding: 12px 5px;
             border: none;
-            border-radius: 20px;
-            font-size: 13px;
+            border-radius: 15px;
+            font-size: clamp(11px, 3vw, 14px);
             font-weight: bold;
             cursor: pointer;
             display: flex;
             justify-content: center;
             align-items: center;
-            gap: 5px;
             box-shadow: 0 2px 6px rgba(0,0,0,0.15);
         }
 
@@ -192,16 +196,13 @@
 
     <div class="board-wrapper">
         <div id="board"></div>
-        <!-- Overlay de Dica (Grade Transparente) -->
         <div id="hint-overlay" class="hidden">
             <div id="hint-grid"></div>
         </div>
     </div>
 
-    <!-- Teclado de Símbolos -->
     <div class="symbol-pad" id="symbol-pad"></div>
 
-    <!-- Botões de Ação -->
     <div class="action-buttons">
         <button class="btn btn-limpar" onclick="clearBoard()">🗑️ LIMPAR</button>
         <button class="btn btn-dicas" onclick="requestHint()">💡 DICAS</button>
@@ -210,7 +211,6 @@
 </div>
 
 <script>
-    // CONFIGURAÇÕES DO JOGO
     const SYMBOLS = ['@', '#', '$', '%', '&', '?', '*', '+', '~'];
     const BOARD_SIZE = 81;
     
@@ -219,7 +219,7 @@
     let initialBoard = [];
     let selectedCellIndex = null;
 
-    // 1. LÓGICA DE GERAÇÃO (NUNCA SE REPETE)
+    // GERAÇÃO DO SUDOKU
     function generateFullBoard() {
         let board = Array(BOARD_SIZE).fill(0);
         solveBoard(board);
@@ -230,8 +230,7 @@
         let emptyIndex = board.indexOf(0);
         if (emptyIndex === -1) return true; 
 
-        let numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-        numbers.sort(() => Math.random() - 0.5); // Embaralha para gerar aleatório
+        let numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
 
         for (let num of numbers) {
             if (isValid(board, emptyIndex, num)) {
@@ -261,14 +260,13 @@
         return true;
     }
 
-    // 2. INICIALIZAÇÃO
+    // INICIALIZAÇÃO
     function startNewGame() {
         const fullBoard = generateFullBoard();
         solutionBoard = [...fullBoard];
         currentBoard = [...fullBoard];
         initialBoard = Array(BOARD_SIZE).fill(false);
 
-        // Esconde 46 células para o desafio
         let cellsToRemove = 46;
         let indices = Array.from({length: 81}, (_, i) => i).sort(() => Math.random() - 0.5);
 
@@ -311,7 +309,7 @@
         element.classList.add('selected');
     }
 
-    // 3. TECLADO E INSERÇÃO
+    // TECLADO
     function setupSymbolPad() {
         const pad = document.getElementById('symbol-pad');
         SYMBOLS.forEach((sym, i) => {
@@ -321,19 +319,13 @@
             btn.onclick = () => placeSymbol(i + 1);
             pad.appendChild(btn);
         });
-
-        const eraseBtn = document.createElement('button');
-        eraseBtn.className = 'symbol-btn erase';
-        eraseBtn.innerHTML = '⌫';
-        eraseBtn.onclick = () => placeSymbol(0);
-        pad.appendChild(eraseBtn);
     }
 
     function placeSymbol(num) {
         if (selectedCellIndex === null) return;
         currentBoard[selectedCellIndex] = num;
         const cell = document.getElementById('board').children[selectedCellIndex];
-        cell.innerText = num === 0 ? '' : SYMBOLS[num - 1];
+        cell.innerText = SYMBOLS[num - 1]; // Sempre insere o símbolo escolhido
     }
 
     function clearBoard() {
@@ -344,7 +336,7 @@
         renderBoard();
     }
 
-    // 4. A LÓGICA DE DICAS CORRIGIDA (PREENCHER O TABULEIRO TRANSLÚCIDO)
+    // LÓGICA DE DICAS
     function requestHint() {
         if (typeof AppCreator24 === 'undefined') {
             showHintOverlay();
@@ -354,7 +346,7 @@
         try {
             AppCreator24.showRewardedAd(
                 function onSuccess() {
-                    showHintOverlay(); // Só mostra se assistir ao vídeo
+                    showHintOverlay();
                 },
                 function onFailure() {
                     alert("Você precisa assistir ao vídeo completo para ganhar a dica!");
@@ -362,7 +354,7 @@
             );
         } catch (e) {
             console.error("Erro no AdMob:", e);
-            showHintOverlay(); // Fallback para testes
+            showHintOverlay(); 
         }
     }
 
@@ -371,22 +363,17 @@
         const hintGrid = document.getElementById('hint-grid');
         hintGrid.innerHTML = '';
 
-        // Cria uma grade 9x9 espelhando o tabuleiro
         for (let i = 0; i < 81; i++) {
             const hintCell = document.createElement('div');
             hintCell.className = 'hint-cell';
 
-            // Se a célula estiver vazia ou o jogador tiver colocado a resposta errada...
             if (currentBoard[i] === 0 || currentBoard[i] !== solutionBoard[i]) {
-                // Mostra o símbolo dourado que DEVE ir naquele quadrado específico
                 hintCell.innerText = SYMBOLS[solutionBoard[i] - 1];
             }
-            // Se o jogador já acertou a célula, o quadrado da dica fica vazio (transparente)
             
             hintGrid.appendChild(hintCell);
         }
 
-        // Exibe o overlay por 5 segundos
         overlay.classList.remove('hidden');
 
         setTimeout(() => {
