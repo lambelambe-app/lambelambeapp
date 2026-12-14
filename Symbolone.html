@@ -140,7 +140,7 @@
             text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
         }
 
-        /* --- CELEBRATION ANIMATION (CHUVA DE SÍMBOLOS) --- */
+        /* CELEBRATION ANIMATION (CHUVA DE SÍMBOLOS) */
         #celebration-layer {
             position: fixed;
             top: 0; left: 0; width: 100vw; height: 100vh;
@@ -161,7 +161,6 @@
             0% { transform: translateY(-50px) rotate(0deg); opacity: 1; }
             100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
         }
-        /* ---------------------------------------------- */
 
         /* TECLADO */
         .symbol-pad {
@@ -211,6 +210,7 @@
             justify-content: center;
             align-items: center;
             box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            transition: all 0.3s ease;
         }
 
         .btn-limpar { background-color: #8B5A2B; color: white; }
@@ -218,11 +218,19 @@
         .btn-novo { background-color: #2E7D32; color: white; }
         
         .btn:active { transform: scale(0.96); }
+
+        /* ESTILO DE BOTÃO BLOQUEADO (COOLDOWN) */
+        .btn-dicas.blocked {
+            background-color: #BDBDBD; /* Cinza */
+            color: #757575;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: scale(1); /* Impede o efeito de clique */
+        }
     </style>
 </head>
 <body>
 
-<!-- Camada onde os símbolos vão cair -->
 <div id="celebration-layer"></div>
 
 <div class="game-container">
@@ -241,7 +249,7 @@
 
     <div class="action-buttons">
         <button class="btn btn-limpar" onclick="clearBoard()">🗑️ LIMPAR</button>
-        <button class="btn btn-dicas" onclick="requestHint()">💡 DICAS</button>
+        <button class="btn btn-dicas" id="btn-dicas" onclick="requestHint()">💡 DICAS</button>
         <button class="btn btn-novo" onclick="startNewGame()">🔄 NOVO</button>
     </div>
 </div>
@@ -254,7 +262,12 @@
     let solutionBoard = [];
     let initialBoard = [];
     let selectedCellIndex = null;
-    let isGameWon = false; // Trava o jogo após a vitória
+    let isGameWon = false; 
+
+    // --- CONTROLE DE DICAS ---
+    let hintCount = parseInt(localStorage.getItem('sym_hint_count')) || 0;
+    let hintBlockedUntil = parseInt(localStorage.getItem('sym_hint_blocked_until')) || 0;
+    let hintTimerId = null;
 
     function updateMessage(text, type = 'default') {
         const msgEl = document.getElementById('subtitle-msg');
@@ -281,7 +294,7 @@
             initialBoard = JSON.parse(savedInitial);
             renderBoard();
             updateMessage("💾 Jogo restaurado! Continue de onde parou.");
-            checkWinCondition(); // Verifica se o jogo foi ganho antes de fechar
+            checkWinCondition(); 
         } else {
             startNewGame();
         }
@@ -330,8 +343,13 @@
     }
 
     function startNewGame() {
-        isGameWon = false; // Reseta a vitória
-        document.getElementById('celebration-layer').innerHTML = ''; // Limpa a chuva de símbolos anterior
+        isGameWon = false; 
+        document.getElementById('celebration-layer').innerHTML = ''; 
+
+        // Reseta o contador de dicas ao começar um jogo novo
+        hintCount = 0;
+        localStorage.setItem('sym_hint_count', 0);
+        updateHintButtonState();
 
         const fullBoard = generateFullBoard();
         solutionBoard = [...fullBoard];
@@ -375,7 +393,7 @@
     }
 
     function selectCell(index, element) {
-        if (initialBoard[index] || isGameWon) return; // Bloqueia se já ganhou
+        if (initialBoard[index] || isGameWon) return;
         const allCells = document.querySelectorAll('.cell');
         allCells.forEach(c => c.classList.remove('selected'));
         selectedCellIndex = index;
@@ -398,7 +416,7 @@
     }
 
     function placeSymbol(num) {
-        if (selectedCellIndex === null || isGameWon) return; // Bloqueia se já ganhou
+        if (selectedCellIndex === null || isGameWon) return; 
         
         const cell = document.getElementById('board').children[selectedCellIndex];
         const isMoveValid = isValid(currentBoard, selectedCellIndex, num);
@@ -423,8 +441,6 @@
         }
         
         saveGameState(); 
-        
-        // AQUI ESTÁ O PULO DO GATO: Verifica se o jogo foi vencido a cada jogada
         checkWinCondition();
     }
 
@@ -447,10 +463,52 @@
         }, 1500);
     }
 
+    // --- LÓGICA DE CONTROLE DE DICAS ---
+    function updateHintButtonState() {
+        const btn = document.getElementById('btn-dicas');
+        const timeLeft = hintBlockedUntil - Date.now();
+
+        if (timeLeft > 0) {
+            // Bloqueado
+            btn.classList.add('blocked');
+            // Configura um timer para atualizar o botão exatamente quando o tempo acabar
+            if(hintTimerId) clearTimeout(hintTimerId);
+            hintTimerId = setTimeout(updateHintButtonState, timeLeft);
+        } else {
+            // Liberado
+            btn.classList.remove('blocked');
+        }
+    }
+
     function requestHint() {
         if (isGameWon) return;
-        updateMessage("💡 Mostrando os símbolos por 5 segundos...", "success");
+        
+        // Verifica se está bloqueado (retorna silenciosamente, sem avisos)
+        if (Date.now() < hintBlockedUntil) return;
+
+        // Se passou do bloqueio (por garantia), reseta
+        if (hintBlockedUntil > 0 && Date.now() >= hintBlockedUntil) {
+            hintCount = 0;
+            localStorage.setItem('sym_hint_count', 0);
+        }
+
+        // Usa a dica (não mostra mensagem de sucesso para manter o foco na grade)
         showHintOverlay();
+
+        // Contabiliza a dica usada
+        hintCount++;
+        localStorage.setItem('sym_hint_count', hintCount);
+
+        // Se usou 5 dicas, bloqueia por 3 minutos
+        if (hintCount >= 5) {
+            hintBlockedUntil = Date.now() + (3 * 60 * 1000); // 3 minutos em milissegundos
+            localStorage.setItem('sym_hint_blocked_until', hintBlockedUntil);
+            hintCount = 0; // Reseta o contador para o próximo ciclo
+            localStorage.setItem('sym_hint_count', hintCount);
+            
+            // Atualiza o botão para a cor cinza (bloqueado)
+            updateHintButtonState(); 
+        }
     }
 
     function showHintOverlay() {
@@ -473,20 +531,16 @@
 
         setTimeout(() => {
             overlay.classList.add('hidden');
-            if(!isGameWon) updateMessage("Parabéns! Continue completando as grades.");
-        }, 5000);
+        }, 5000); // Dica na tela por 5 segundos
     }
 
-    // --- LÓGICA DE VITÓRIA E CELEBRAÇÃO ---
     function checkWinCondition() {
-        // Verifica se há algum espaço em branco ou se algo está diferente da solução
         for (let i = 0; i < 81; i++) {
             if (currentBoard[i] !== solutionBoard[i]) {
-                return false; // Ainda não ganhou
+                return false; 
             }
         }
         
-        // Se o código chegar aqui, o tabuleiro está 100% correto!
         if (!isGameWon) {
             isGameWon = true;
             updateMessage("🎉 Parabéns! Você resolveu o desafio!", "success");
@@ -497,20 +551,18 @@
 
     function triggerSymbolRain() {
         const layer = document.getElementById('celebration-layer');
-        layer.innerHTML = ''; // Limpa a chuva anterior
+        layer.innerHTML = ''; 
         const colors = ['#FFD700', '#4CAF50', '#2196F3', '#F44336', '#9C27B0', '#FF9800'];
         
-        // Cria 60 símbolos caindo aleatoriamente
         for (let i = 0; i < 60; i++) {
             const span = document.createElement('span');
             span.className = 'falling-symbol';
             
-            // Sorteia um símbolo, cor, posição e tempo
             span.innerText = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
             span.style.left = Math.random() * 100 + '%';
             span.style.color = colors[Math.floor(Math.random() * colors.length)];
-            span.style.animationDuration = (Math.random() * 2 + 1.5) + 's'; // Entre 1.5s e 3.5s
-            span.style.animationDelay = (Math.random() * 1) + 's'; // Atraso de até 1s para não caírem todas juntas
+            span.style.animationDuration = (Math.random() * 2 + 1.5) + 's'; 
+            span.style.animationDelay = (Math.random() * 1) + 's'; 
             
             layer.appendChild(span);
         }
@@ -519,6 +571,7 @@
     window.onload = () => {
         setupSymbolPad();
         loadGameState();
+        updateHintButtonState(); // Checa o bloqueio assim que abre o app
     };
 </script>
 </body>
