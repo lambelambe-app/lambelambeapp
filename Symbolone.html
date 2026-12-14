@@ -6,37 +6,194 @@
     <title>Symbolum</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
-        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-        body { background-color: #F9F9F7; font-family: 'Inter', sans-serif; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding: 15px 10px 90px 10px; }
-        .game-container { width: 100%; max-width: 400px; background-color: #FFFEFC; border-radius: 20px; padding: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); position: relative; display: flex; flex-direction: column; }
-        h1 { text-align: center; color: #2E4A3D; font-size: 24px; letter-spacing: 1px; margin: 0 0 5px 0; }
-        .subtitle { text-align: center; font-size: 12px; color: #666; margin-bottom: 15px; }
-        .board-wrapper { position: relative; width: 100%; aspect-ratio: 1 / 1; margin-bottom: 15px; }
-        #board { display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(9, 1fr); width: 100%; height: 100%; gap: 0; border: 2px solid #2E4A3D; border-radius: 12px; overflow: hidden; background-color: #2E4A3D; }
-        .cell { display: flex; justify-content: center; align-items: center; font-size: clamp(14px, 4vw, 20px); font-weight: 600; color: #2E4A3D; cursor: pointer; border: 0.5px solid #D1D5D1; transition: background 0.2s; background-color: #F9F8F3; }
+        
+        * { 
+            box-sizing: border-box; 
+            user-select: none; 
+            -webkit-tap-highlight-color: transparent; 
+        }
+        
+        body {
+            background-color: #F9F9F7;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            /* Margem de 100px no fundo para o banner do AppCreator24 não cobrir os botões */
+            padding: 15px 10px 100px 10px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 400px;
+            background-color: #FFFEFC;
+            border-radius: 20px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2E4A3D;
+            font-size: 24px;
+            letter-spacing: 1px;
+            margin: 0 0 5px 0;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 15px;
+            min-height: 15px; /* Evita que o layout pule ao mudar o texto */
+        }
+
+        /* A GRADE 9x9 */
+        .board-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            margin-bottom: 15px;
+        }
+
+        #board {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            width: 100%;
+            height: 100%;
+            gap: 0;
+            border: 2px solid #2E4A3D;
+            border-radius: 12px;
+            overflow: hidden;
+            background-color: #2E4A3D;
+        }
+
+        .cell {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(14px, 4vw, 20px);
+            font-weight: 600;
+            color: #2E4A3D;
+            cursor: pointer;
+            border: 0.5px solid #D1D5D1;
+            transition: background 0.2s;
+            background-color: #F9F8F3;
+        }
+
+        /* Bordas grossas 3x3 */
         .cell:nth-child(3n) { border-right: 2px solid #2E4A3D; }
         .cell:nth-child(9n) { border-right: none; }
         .cell:nth-child(n+19):nth-child(-n+27) { border-bottom: 2px solid #2E4A3D; }
         .cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid #2E4A3D; }
         .cell:nth-child(n+73) { border-bottom: none; }
+
         .cell.fixed { background-color: #EFECE0; font-weight: 700; cursor: not-allowed; }
         .cell.selected { background-color: #D3E4DB; }
-        
-        #hint-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(128, 128, 128, 0.75); z-index: 100; border-radius: 12px; opacity: 1; transition: opacity 0.3s ease; pointer-events: none; }
-        #hint-overlay.hidden { opacity: 0; visibility: hidden; }
-        #hint-grid { display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(9, 1fr); width: 100%; height: 100%; }
-        .hint-cell { display: flex; justify-content: center; align-items: center; font-size: clamp(14px, 4vw, 20px); font-weight: 700; color: #FFD700; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); }
 
-        .symbol-pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin-bottom: 15px; width: 100%; }
-        .symbol-btn { width: 100%; aspect-ratio: 1 / 1; border-radius: 50%; border: 1px solid #ccc; background-color: #F9F8F3; font-size: clamp(12px, 3vw, 16px); font-weight: 600; color: #2E4A3D; display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.1); padding: 0; }
+        /* OVERLAY DE DICAS */
+        #hint-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(128, 128, 128, 0.75);
+            z-index: 100;
+            border-radius: 12px;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+            pointer-events: none; /* Impede cliques no tabuleiro enquanto a dica está na tela */
+        }
+
+        #hint-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        #hint-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            width: 100%;
+            height: 100%;
+        }
+
+        .hint-cell {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(14px, 4vw, 20px);
+            font-weight: 700;
+            color: #FFD700; /* Dourado */
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+        }
+
+        /* TECLADO */
+        .symbol-pad {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 4px;
+            margin-bottom: 15px;
+            width: 100%;
+        }
+
+        .symbol-btn {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
+            border: 1px solid #ccc;
+            background-color: #F9F8F3;
+            font-size: clamp(12px, 3vw, 16px);
+            font-weight: 600;
+            color: #2E4A3D;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            padding: 0;
+        }
+
         .symbol-btn:active { background-color: #D1D5D1; }
 
-        .action-buttons { display: flex; justify-content: space-between; gap: 8px; width: 100%; }
-        .btn { flex: 1; padding: 12px 5px; border: none; border-radius: 15px; font-size: clamp(11px, 3vw, 14px); font-weight: bold; cursor: pointer; display: flex; justify-content: center; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+        /* BOTÕES DE AÇÃO */
+        .action-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 5px;
+            border: none;
+            border-radius: 15px;
+            font-size: clamp(11px, 3vw, 14px);
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+
         .btn-limpar { background-color: #8B5A2B; color: white; }
         .btn-dicas { background-color: #4CAF50; color: white; }
         .btn-novo { background-color: #2E7D32; color: white; }
+        
         .btn:active { transform: scale(0.96); }
+        
+        /* Botão desabilitado (quando a dica já foi usada) */
+        .btn-dicas.used {
+            background-color: #A5D6A7;
+            color: #555;
+            box-shadow: none;
+        }
     </style>
 </head>
 <body>
@@ -44,14 +201,19 @@
 <div class="game-container">
     <h1>SYMBOLUM</h1>
     <div class="subtitle" id="subtitle-msg">🎲 Novo desafio! Escolha uma célula.</div>
+
     <div class="board-wrapper">
         <div id="board"></div>
-        <div id="hint-overlay" class="hidden"><div id="hint-grid"></div></div>
+        <div id="hint-overlay" class="hidden">
+            <div id="hint-grid"></div>
+        </div>
     </div>
+
     <div class="symbol-pad" id="symbol-pad"></div>
+
     <div class="action-buttons">
         <button class="btn btn-limpar" onclick="clearBoard()">🗑️ LIMPAR</button>
-        <button class="btn btn-dicas" onclick="requestHint()">💡 DICAS</button>
+        <button class="btn btn-dicas" id="btn-dicas" onclick="requestHint()">💡 DICAS</button>
         <button class="btn btn-novo" onclick="startNewGame()">🔄 NOVO</button>
     </div>
 </div>
@@ -64,65 +226,52 @@
     let solutionBoard = [];
     let initialBoard = [];
     let selectedCellIndex = null;
+    let hintUsed = false; // Controle de dica por partida
 
-    // --- LÓGICA DE SALVAR E CARREGAR ---
-    function saveGameState(pendingHint = false) {
+    // --- SISTEMA DE SALVAMENTO AUTOMÁTICO ---
+    function saveGameState() {
         localStorage.setItem('sym_current', JSON.stringify(currentBoard));
         localStorage.setItem('sym_solution', JSON.stringify(solutionBoard));
         localStorage.setItem('sym_initial', JSON.stringify(initialBoard));
-        if (pendingHint) {
-            localStorage.setItem('sym_pending_hint', 'true');
-        }
+        localStorage.setItem('sym_hint_used', hintUsed);
     }
 
     function loadGameState() {
         const savedCurrent = localStorage.getItem('sym_current');
         const savedSolution = localStorage.getItem('sym_solution');
         const savedInitial = localStorage.getItem('sym_initial');
+        const savedHint = localStorage.getItem('sym_hint_used');
 
         if (savedCurrent && savedSolution && savedInitial) {
             currentBoard = JSON.parse(savedCurrent);
             solutionBoard = JSON.parse(savedSolution);
             initialBoard = JSON.parse(savedInitial);
+            hintUsed = savedHint === 'true';
+
             renderBoard();
+            updateHintButtonState();
             
-            // Se o jogador saiu para assistir ao vídeo, mostra a dica agora
-            if (localStorage.getItem('sym_pending_hint') === 'true') {
-                localStorage.removeItem('sym_pending_hint'); // Limpa a flag
-                document.getElementById('subtitle-msg').innerText = "✅ Dica liberada!";
-                showHintOverlay();
+            if (hintUsed) {
+                document.getElementById('subtitle-msg').innerText = "💡 Dica já utilizada nesta partida.";
             }
         } else {
             startNewGame();
         }
     }
 
-    function startNewGame() {
-        localStorage.removeItem('sym_current'); // Limpa o save
-        localStorage.removeItem('sym_pending_hint');
-        document.getElementById('subtitle-msg').innerText = "🎲 Novo desafio! Escolha uma célula.";
-        
+    // --- GERAÇÃO DO SUDOKU ---
+    function generateFullBoard() {
         let board = Array(BOARD_SIZE).fill(0);
         solveBoard(board);
-        solutionBoard = [...board];
-        currentBoard = [...board];
-        initialBoard = Array(BOARD_SIZE).fill(false);
-
-        let indices = Array.from({length: 81}, (_, i) => i).sort(() => Math.random() - 0.5);
-        for (let i = 0; i < 46; i++) { currentBoard[indices[i]] = 0; }
-        for (let i = 0; i < 81; i++) { if (currentBoard[i] !== 0) initialBoard[i] = true; }
-
-        selectedCellIndex = null;
-        renderBoard();
-        saveGameState(); // Salva o tabuleiro novo
+        return board;
     }
-
-    // --- FIM DA LÓGICA DE SALVAR ---
 
     function solveBoard(board) {
         let emptyIndex = board.indexOf(0);
         if (emptyIndex === -1) return true; 
+
         let numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+
         for (let num of numbers) {
             if (isValid(board, emptyIndex, num)) {
                 board[emptyIndex] = num;
@@ -134,12 +283,14 @@
     }
 
     function isValid(board, index, num) {
-        let row = Math.floor(index / 9); let col = index % 9;
+        let row = Math.floor(index / 9);
+        let col = index % 9;
         for (let i = 0; i < 9; i++) {
             if (board[row * 9 + i] === num && row * 9 + i !== index) return false;
             if (board[i * 9 + col] === num && i * 9 + col !== index) return false;
         }
-        let boxRow = Math.floor(row / 3) * 3; let boxCol = Math.floor(col / 3) * 3;
+        let boxRow = Math.floor(row / 3) * 3;
+        let boxCol = Math.floor(col / 3) * 3;
         for (let i = 0; i < 3; i++) {
             for (let j = 0; j < 3; j++) {
                 let boxIndex = (boxRow + i) * 9 + (boxCol + j);
@@ -149,14 +300,49 @@
         return true;
     }
 
+    // --- INICIALIZAÇÃO ---
+    function startNewGame() {
+        localStorage.removeItem('sym_current'); // Limpa o save anterior
+        hintUsed = false; // Reseta a dica
+        
+        const fullBoard = generateFullBoard();
+        solutionBoard = [...fullBoard];
+        currentBoard = [...fullBoard];
+        initialBoard = Array(BOARD_SIZE).fill(false);
+
+        let cellsToRemove = 46;
+        let indices = Array.from({length: 81}, (_, i) => i).sort(() => Math.random() - 0.5);
+
+        for (let i = 0; i < cellsToRemove; i++) {
+            let idx = indices[i];
+            currentBoard[idx] = 0;
+        }
+        
+        for (let i = 0; i < 81; i++) {
+            if (currentBoard[i] !== 0) initialBoard[i] = true;
+        }
+
+        selectedCellIndex = null;
+        document.getElementById('subtitle-msg').innerText = "🎲 Novo desafio! Escolha uma célula.";
+        
+        renderBoard();
+        updateHintButtonState();
+        saveGameState();
+    }
+
     function renderBoard() {
         const boardDiv = document.getElementById('board');
         boardDiv.innerHTML = '';
+
         for (let i = 0; i < 81; i++) {
             const cell = document.createElement('div');
             cell.className = 'cell';
             if (initialBoard[i]) cell.classList.add('fixed');
-            if (currentBoard[i] !== 0) cell.innerText = SYMBOLS[currentBoard[i] - 1];
+            
+            if (currentBoard[i] !== 0) {
+                cell.innerText = SYMBOLS[currentBoard[i] - 1];
+            }
+
             cell.addEventListener('click', () => selectCell(i, cell));
             boardDiv.appendChild(cell);
         }
@@ -164,11 +350,13 @@
 
     function selectCell(index, element) {
         if (initialBoard[index]) return;
-        document.querySelectorAll('.cell').forEach(c => c.classList.remove('selected'));
+        const allCells = document.querySelectorAll('.cell');
+        allCells.forEach(c => c.classList.remove('selected'));
         selectedCellIndex = index;
         element.classList.add('selected');
     }
 
+    // --- TECLADO ---
     function setupSymbolPad() {
         const pad = document.getElementById('symbol-pad');
         SYMBOLS.forEach((sym, i) => {
@@ -185,26 +373,46 @@
         currentBoard[selectedCellIndex] = num;
         const cell = document.getElementById('board').children[selectedCellIndex];
         cell.innerText = SYMBOLS[num - 1];
-        saveGameState(); // Salva toda vez que o jogador insere um símbolo
+        saveGameState(); 
     }
 
     function clearBoard() {
-        for (let i = 0; i < 81; i++) { if (!initialBoard[i]) currentBoard[i] = 0; }
+        for (let i = 0; i < 81; i++) {
+            if (!initialBoard[i]) currentBoard[i] = 0;
+        }
         selectedCellIndex = null;
         renderBoard();
         saveGameState();
     }
 
-    // --- LÓGICA DA DICA (VIA NAVEGAÇÃO) ---
-function requestHint() {
-    saveGameState(true);
-    
-    // Salva o estado e tenta simular o botão de voltar do celular
-    alert("Carregando anúncio...");
-    setTimeout(() => {
-        window.history.back(); // Isso simula o botão Voltar
-    }, 500);
-}
+    // --- LÓGICA DE DICAS ---
+    function updateHintButtonState() {
+        const btnDicas = document.getElementById('btn-dicas');
+        if (hintUsed) {
+            btnDicas.classList.add('used');
+            btnDicas.innerText = "💡 ESGOTADA";
+        } else {
+            btnDicas.classList.remove('used');
+            btnDicas.innerText = "💡 DICAS";
+        }
+    }
+
+    function requestHint() {
+        // Regra de 1 dica por partida
+        if (hintUsed) {
+            alert("Você já usou sua dica nesta rodada! Tente resolver ou clique em NOVO para um novo desafio.");
+            return;
+        }
+
+        // Marca como usada e salva
+        hintUsed = true;
+        saveGameState();
+        updateHintButtonState();
+        document.getElementById('subtitle-msg').innerText = "💡 Usando sua dica única...";
+
+        // Mostra a dica
+        showHintOverlay();
+    }
 
     function showHintOverlay() {
         const overlay = document.getElementById('hint-overlay');
@@ -214,19 +422,29 @@ function requestHint() {
         for (let i = 0; i < 81; i++) {
             const hintCell = document.createElement('div');
             hintCell.className = 'hint-cell';
+
+            // Se a célula está vazia ou errada, mostra o símbolo correto
             if (currentBoard[i] === 0 || currentBoard[i] !== solutionBoard[i]) {
                 hintCell.innerText = SYMBOLS[solutionBoard[i] - 1];
             }
+            
             hintGrid.appendChild(hintCell);
         }
 
         overlay.classList.remove('hidden');
-        setTimeout(() => { overlay.classList.add('hidden'); }, 5000);
+
+        // Esconde a dica depois de 5 segundos
+        setTimeout(() => {
+            overlay.classList.add('hidden');
+            if(!hintUsed) {
+                document.getElementById('subtitle-msg').innerText = "🎲 Novo desafio! Escolha uma célula.";
+            }
+        }, 5000);
     }
 
     window.onload = () => {
         setupSymbolPad();
-        loadGameState(); // Carrega o jogo salvo ou inicia um novo
+        loadGameState(); // Carrega o jogo salvo se existir
     };
 </script>
 </body>
