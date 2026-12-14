@@ -1,556 +1,578 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
-    <meta name="rating" content="General">
-    <meta name="audience" content="Everyone">
-    <meta name="child-directed" content="true">
-    <meta name="max-ad-content-rating" content="G">
-    <title>Symbolum - Sudoku de Símbolos</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Symbolum</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            user-select: none;
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        
+        * { 
+            box-sizing: border-box; 
+            user-select: none; 
+            -webkit-tap-highlight-color: transparent; 
         }
-
+        
         body {
-            background: #ffffff;
-            min-height: 100vh;
+            background-color: #F9F9F7;
+            font-family: 'Inter', sans-serif;
             display: flex;
             justify-content: center;
             align-items: flex-start;
-            padding: 16px 12px;
-            font-family: 'Inter', sans-serif;
-            overflow-x: hidden;
+            min-height: 100vh;
+            margin: 0;
+            padding: 15px 10px 100px 10px;
         }
 
         .game-container {
-            max-width: 560px;
             width: 100%;
-            margin: 0 auto;
-        }
-
-        .game-panel {
-            background: #ffffff;
-            border-radius: 40px;
-            padding: 16px 10px 20px;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
-            border: 1px solid #f0f0f0;
+            max-width: 400px;
+            background-color: #FFFEFC;
+            border-radius: 20px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            position: relative;
+            display: flex;
+            flex-direction: column;
         }
 
         h1 {
             text-align: center;
-            font-size: 2rem;
-            font-weight: 800;
-            color: #2c3e2f;
-            margin-bottom: 6px;
+            color: #2E4A3D;
+            font-size: 24px;
+            letter-spacing: 1px;
+            margin: 0 0 5px 0;
         }
 
-        .status-area {
-            background: #f8f9fa;
-            border-radius: 50px;
-            padding: 6px 12px;
-            margin: 4px 0 14px 0;
+        .subtitle {
             text-align: center;
-        }
-
-        .status {
-            font-size: 0.8rem;
+            font-size: 13px;
             font-weight: 600;
-            color: #2c3e2f;
+            color: #666;
+            margin-bottom: 15px;
+            min-height: 36px; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.3s ease;
+            line-height: 1.3;
         }
 
-        .sudoku-grid {
-            display: grid;
-            grid-template-columns: repeat(9, 1fr);
-            background-color: #ffffff; /* fundo branco, sem gap visível */
-            gap: 0px;
+        .subtitle.error { color: #D32F2F; }
+        .subtitle.success { color: #2E7D32; }
+
+        /* A GRADE 9x9 */
+        .board-wrapper {
+            position: relative;
             width: 100%;
             aspect-ratio: 1 / 1;
-            margin: 0 auto 16px auto;
+            margin-bottom: 15px;
+        }
+
+        #board {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            width: 100%;
+            height: 100%;
+            gap: 0;
+            border: 2px solid #2E4A3D;
             border-radius: 12px;
             overflow: hidden;
-            border: 1px solid navy; /* borda externa do grid */
+            background-color: #2E4A3D;
         }
 
         .cell {
             display: flex;
-            align-items: center;
             justify-content: center;
-            font-size: clamp(0.85rem, 4.5vw, 1.3rem);
+            align-items: center;
+            font-size: clamp(14px, 4vw, 20px);
             font-weight: 600;
-            font-family: 'JetBrains Mono', monospace;
-            background: #ffffff;
-            color: #2c3e2f;
+            color: #2E4A3D;
             cursor: pointer;
-            transition: all 0.05s ease;
-            /* Borda padrão: azul navy, 1px */
-            border: 1px solid navy;
-            /* Para evitar bordas duplicadas, usamos margin negativa? Não, deixamos assim */
+            border: 0.5px solid #D1D5D1;
+            transition: background 0.2s, color 0.2s;
+            background-color: #F9F8F3;
         }
 
-        /* Remover bordas duplicadas entre células adjacentes (opcional: usar outline? mas assim fica ok) */
-        .cell.preset {
-            background: #f1f0e8;
-            color: #5a3e1b;
+        /* Bordas grossas 3x3 */
+        .cell:nth-child(3n) { border-right: 2px solid #2E4A3D; }
+        .cell:nth-child(9n) { border-right: none; }
+        .cell:nth-child(n+19):nth-child(-n+27) { border-bottom: 2px solid #2E4A3D; }
+        .cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid #2E4A3D; }
+        .cell:nth-child(n+73) { border-bottom: none; }
+
+        .cell.fixed { background-color: #EFECE0; font-weight: 700; cursor: not-allowed; }
+        .cell.selected { background-color: #D3E4DB; }
+
+        /* OVERLAY DE DICAS */
+        #hint-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(128, 128, 128, 0.75);
+            z-index: 100;
+            border-radius: 12px;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
         }
 
-        .cell.selected {
-            background: #ffe0a3;
-            box-shadow: inset 0 0 0 2px #f39c12;
-            /* manter borda original, mas pode ficar por cima */
+        #hint-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
         }
 
-        .cell.error {
-            background: #ffe0e0;
-            color: #c0392b;
-            text-decoration: line-through;
-        }
-
-        /* Destaque de linha/coluna (manter fundo claro, sem interferir nas bordas) */
-        .cell.highlight-line {
-            background-color: #f0f8ff;
-        }
-
-        .symbol-palette {
-            display: flex;
-            flex-direction: row;
-            justify-content: center;
-            align-items: center;
-            gap: 5px;
-            margin: 8px 0 18px 0;
-            flex-wrap: nowrap;
-        }
-
-        .symbol-btn {
-            background: #f0f2f5;
-            border: 1px solid #e0e4e8;
-            font-size: 1.1rem;
-            font-weight: bold;
-            width: 38px;
-            height: 38px;
-            border-radius: 30px;
-            cursor: pointer;
-            font-family: 'JetBrains Mono', monospace;
-            color: #2c3e2f;
-            box-shadow: 0 2px 0 #d0d4d8;
-            transition: 0.05s linear;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-
-        .symbol-btn:active {
-            transform: translateY(2px);
-            box-shadow: 0 1px 0 #d0d4d8;
-        }
-
-        .symbol-btn.active-tool {
-            background: #ffb347;
-            border-color: #ff9f1c;
-            color: white;
-        }
-
-        .controls {
-            display: flex;
-            justify-content: center;
-            gap: 12px;
-            flex-wrap: nowrap;
-            margin-top: 28px;
-            margin-bottom: 8px;
-        }
-
-        button.action {
-            background: #4a6741;
-            border: none;
-            font-size: 0.75rem;
-            font-weight: 600;
-            padding: 10px 14px;
-            border-radius: 36px;
-            color: white;
-            cursor: pointer;
-            font-family: 'Inter', sans-serif;
-            letter-spacing: 0.3px;
-            transition: 0.1s;
-            box-shadow: 0 2px 0 #2c3e2f;
-            flex: 1;
-            text-align: center;
-            white-space: nowrap;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-        }
-
-        button.action:active {
-            transform: translateY(2px);
-            box-shadow: 0 0px 0 #2c3e2f;
-        }
-
-        #clearBtn {
-            background: #8b5a2b;
-            box-shadow: 0 2px 0 #5a3a1a;
-        }
-
-        .confetti-canvas {
-            position: fixed;
-            top: 0;
-            left: 0;
+        #hint-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
             width: 100%;
             height: 100%;
-            pointer-events: none;
-            z-index: 1000;
         }
 
-        .symbol-confetti {
-            position: absolute;
-            font-size: 0.9rem;
-            font-weight: bold;
-            animation: fall linear forwards;
+        .hint-cell {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(14px, 4vw, 20px);
+            font-weight: 700;
+            color: #FFD700;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+        }
+
+        /* CELEBRATION ANIMATION (CHUVA DE SÍMBOLOS) */
+        #celebration-layer {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
             pointer-events: none;
+            z-index: 999;
+            overflow: hidden;
+        }
+
+        .falling-symbol {
+            position: absolute;
+            top: -50px;
+            font-size: 28px;
+            font-weight: 700;
+            animation: fall linear forwards;
         }
 
         @keyframes fall {
-            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            0% { transform: translateY(-50px) rotate(0deg); opacity: 1; }
             100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
         }
 
-        @media (max-width: 520px) {
-            .symbol-btn {
-                width: 34px;
-                height: 34px;
-                font-size: 0.95rem;
-            }
-            .controls {
-                gap: 8px;
-                margin-top: 24px;
-            }
-            button.action {
-                padding: 8px 10px;
-                font-size: 0.7rem;
-            }
-            h1 {
-                font-size: 1.7rem;
-            }
+        /* TECLADO */
+        .symbol-pad {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 4px;
+            margin-bottom: 15px;
+            width: 100%;
         }
 
-        @media (max-width: 450px) {
-            .symbol-btn {
-                width: 30px;
-                height: 30px;
-                font-size: 0.85rem;
-            }
-            .symbol-palette {
-                gap: 3px;
-            }
+        .symbol-btn {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
+            border: 1px solid #ccc;
+            background-color: #F9F8F3;
+            font-size: clamp(12px, 3vw, 16px);
+            font-weight: 600;
+            color: #2E4A3D;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            padding: 0;
+        }
+
+        .symbol-btn:active { background-color: #D1D5D1; }
+
+        /* BOTÕES DE AÇÃO */
+        .action-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 5px;
+            border: none;
+            border-radius: 15px;
+            font-size: clamp(11px, 3vw, 14px);
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            transition: all 0.3s ease;
+        }
+
+        .btn-limpar { background-color: #8B5A2B; color: white; }
+        .btn-dicas { background-color: #4CAF50; color: white; }
+        .btn-novo { background-color: #2E7D32; color: white; }
+        
+        .btn:active { transform: scale(0.96); }
+
+        /* ESTILO DE BOTÃO BLOQUEADO (COOLDOWN) */
+        .btn-dicas.blocked {
+            background-color: #BDBDBD; /* Cinza */
+            color: #757575;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: scale(1); /* Impede o efeito de clique */
         }
     </style>
 </head>
 <body>
+
+<div id="celebration-layer"></div>
+
 <div class="game-container">
-    <div class="game-panel">
-        <h1>SYMBOLUM</h1>
-        <div class="status-area">
-            <div class="status" id="statusMsg">✨ Toque numa célula e num símbolo ✨</div>
+    <h1>SYMBOLUM</h1>
+    
+    <div class="subtitle" id="subtitle-msg">🎲 Novo desafio! Escolha uma célula e clique em um botão de símbolo.</div>
+
+    <div class="board-wrapper">
+        <div id="board"></div>
+        <div id="hint-overlay" class="hidden">
+            <div id="hint-grid"></div>
         </div>
-        <div class="sudoku-grid" id="sudokuGrid"></div>
-        <div class="symbol-palette" id="symbolPalette"></div>
-        <div class="controls">
-            <button class="action" id="clearBtn">🗑️ LIMPAR</button>
-            <button class="action" id="checkBtn">✅ CHECAR</button>
-            <button class="action" id="newGameBtn">🔄 NOVO</button>
-        </div>
+    </div>
+
+    <div class="symbol-pad" id="symbol-pad"></div>
+
+    <div class="action-buttons">
+        <button class="btn btn-limpar" onclick="clearBoard()">🗑️ LIMPAR</button>
+        <button class="btn btn-dicas" id="btn-dicas" onclick="requestHint()">💡 DICAS</button>
+        <button class="btn btn-novo" onclick="startNewGame()">🔄 NOVO</button>
     </div>
 </div>
 
 <script>
-    // Configuração de segurança
-    (function() {
-        window.google_tag_for_child_directed_treatment = 1;
-        window.google_max_ad_content_rating = "G";
-        window.SYMBOLUM_CHILD_SAFE = true;
-    })();
+    const SYMBOLS = ['@', '#', '$', '%', '&', '?', '*', '+', '~'];
+    const BOARD_SIZE = 81;
+    
+    let currentBoard = [];
+    let solutionBoard = [];
+    let initialBoard = [];
+    let selectedCellIndex = null;
+    let isGameWon = false; 
 
-    // ---------- JOGO ----------
-    const SYMBOLS = ["@", "#", "$", "%", "&", "?", "*", "+", "~"];
-    const SIZE = 9;
-    const BOX_SIZE = 3;
+    // --- CONTROLE DE DICAS ---
+    let hintCount = parseInt(localStorage.getItem('sym_hint_count')) || 0;
+    let hintBlockedUntil = parseInt(localStorage.getItem('sym_hint_blocked_until')) || 0;
+    let hintTimerId = null;
 
-    let board = Array(SIZE).fill().map(() => Array(SIZE).fill(""));
-    let fixedCells = Array(SIZE).fill().map(() => Array(SIZE).fill(false));
-    let selectedRow = -1, selectedCol = -1;
-    let currentGameOver = false;
-
-    const gridEl = document.getElementById("sudokuGrid");
-    const statusEl = document.getElementById("statusMsg");
-
-    function isValidPlacement(boardTemp, row, col, symbol) {
-        for (let c = 0; c < SIZE; c++) if (c !== col && boardTemp[row][c] === symbol) return false;
-        for (let r = 0; r < SIZE; r++) if (r !== row && boardTemp[r][col] === symbol) return false;
-        const startRow = Math.floor(row / BOX_SIZE) * BOX_SIZE;
-        const startCol = Math.floor(col / BOX_SIZE) * BOX_SIZE;
-        for (let r = startRow; r < startRow + BOX_SIZE; r++)
-            for (let c = startCol; c < startCol + BOX_SIZE; c++)
-                if ((r !== row || c !== col) && boardTemp[r][c] === symbol) return false;
-        return true;
+    function updateMessage(text, type = 'default') {
+        const msgEl = document.getElementById('subtitle-msg');
+        msgEl.innerText = text;
+        msgEl.classList.remove('error', 'success');
+        if (type === 'error') msgEl.classList.add('error');
+        if (type === 'success') msgEl.classList.add('success');
     }
 
-    function findEmpty(boardArr) {
-        for (let i = 0; i < SIZE; i++)
-            for (let j = 0; j < SIZE; j++)
-                if (boardArr[i][j] === "") return [i, j];
-        return null;
+    function saveGameState() {
+        localStorage.setItem('sym_current', JSON.stringify(currentBoard));
+        localStorage.setItem('sym_solution', JSON.stringify(solutionBoard));
+        localStorage.setItem('sym_initial', JSON.stringify(initialBoard));
     }
 
-    function solveSudoku(boardArr) {
-        const empty = findEmpty(boardArr);
-        if (!empty) return true;
-        const [row, col] = empty;
-        const shuffled = [...SYMBOLS];
-        for (let i = shuffled.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    function loadGameState() {
+        const savedCurrent = localStorage.getItem('sym_current');
+        const savedSolution = localStorage.getItem('sym_solution');
+        const savedInitial = localStorage.getItem('sym_initial');
+
+        if (savedCurrent && savedSolution && savedInitial) {
+            currentBoard = JSON.parse(savedCurrent);
+            solutionBoard = JSON.parse(savedSolution);
+            initialBoard = JSON.parse(savedInitial);
+            renderBoard();
+            updateMessage("💾 Jogo restaurado! Continue de onde parou.");
+            checkWinCondition(); 
+        } else {
+            startNewGame();
         }
-        for (let sym of shuffled) {
-            if (isValidPlacement(boardArr, row, col, sym)) {
-                boardArr[row][col] = sym;
-                if (solveSudoku(boardArr)) return true;
-                boardArr[row][col] = "";
+    }
+
+    function generateFullBoard() {
+        let board = Array(BOARD_SIZE).fill(0);
+        solveBoard(board);
+        return board;
+    }
+
+    function solveBoard(board) {
+        let emptyIndex = board.indexOf(0);
+        if (emptyIndex === -1) return true; 
+
+        let numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+
+        for (let num of numbers) {
+            if (isValid(board, emptyIndex, num)) {
+                board[emptyIndex] = num;
+                if (solveBoard(board)) return true;
+                board[emptyIndex] = 0; 
             }
         }
         return false;
     }
 
-    function generateNewPuzzle() {
-        let full = Array(SIZE).fill().map(() => Array(SIZE).fill(""));
-        if (!solveSudoku(full)) {
-            for (let i = 0; i < SIZE; i++)
-                for (let j = 0; j < SIZE; j++)
-                    full[i][j] = SYMBOLS[(i * 3 + j) % SYMBOLS.length];
-            solveSudoku(full);
+    function isValid(board, index, num) {
+        let row = Math.floor(index / 9);
+        let col = index % 9;
+        
+        for (let i = 0; i < 9; i++) {
+            if (board[row * 9 + i] === num && row * 9 + i !== index) return false;
+            if (board[i * 9 + col] === num && i * 9 + col !== index) return false;
         }
-        let puzzle = full.map(row => [...row]);
-        const toRemove = 48 + Math.floor(Math.random() * 12);
-        let removed = 0;
-        while (removed < toRemove) {
-            const r = Math.floor(Math.random() * SIZE);
-            const c = Math.floor(Math.random() * SIZE);
-            if (puzzle[r][c] !== "") {
-                puzzle[r][c] = "";
-                removed++;
+        
+        let boxRow = Math.floor(row / 3) * 3;
+        let boxCol = Math.floor(col / 3) * 3;
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                let boxIndex = (boxRow + i) * 9 + (boxCol + j);
+                if (board[boxIndex] === num && boxIndex !== index) return false;
             }
         }
-        for (let i = 0; i < SIZE; i++) {
-            for (let j = 0; j < SIZE; j++) {
-                board[i][j] = puzzle[i][j];
-                fixedCells[i][j] = (puzzle[i][j] !== "");
-            }
-        }
-        currentGameOver = false;
-        selectedRow = -1;
-        selectedCol = -1;
-        updateStatus("🎲 Novo desafio! Escolha uma célula.");
-        renderGrid();
-    }
-
-    function checkVictory() {
-        for (let i = 0; i < SIZE; i++)
-            for (let j = 0; j < SIZE; j++) {
-                const val = board[i][j];
-                if (val === "") return false;
-                if (!isValidPlacement(board, i, j, val)) return false;
-            }
         return true;
     }
 
-    function launchConfetti() {
-        const old = document.querySelector('.confetti-canvas');
-        if (old) old.remove();
-        const container = document.createElement('div');
-        container.className = 'confetti-canvas';
-        document.body.appendChild(container);
-        for (let i = 0; i < 70; i++) {
-            const sym = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
-            const el = document.createElement('div');
-            el.className = 'symbol-confetti';
-            el.textContent = sym;
-            el.style.fontSize = (0.7 + Math.random() * 1) + 'rem';
-            el.style.left = Math.random() * 100 + '%';
-            el.style.animationDuration = (1.5 + Math.random() * 2) + 's';
-            el.style.animationDelay = (Math.random() * 0.5) + 's';
-            el.style.color = `hsl(${Math.random() * 360}, 85%, 65%)`;
-            container.appendChild(el);
-            setTimeout(() => el.remove(), 4000);
+    function startNewGame() {
+        isGameWon = false; 
+        document.getElementById('celebration-layer').innerHTML = ''; 
+
+        // Reseta o contador de dicas ao começar um jogo novo
+        hintCount = 0;
+        localStorage.setItem('sym_hint_count', 0);
+        updateHintButtonState();
+
+        const fullBoard = generateFullBoard();
+        solutionBoard = [...fullBoard];
+        currentBoard = [...fullBoard];
+        initialBoard = Array(BOARD_SIZE).fill(false);
+
+        let cellsToRemove = 46;
+        let indices = Array.from({length: 81}, (_, i) => i).sort(() => Math.random() - 0.5);
+
+        for (let i = 0; i < cellsToRemove; i++) {
+            let idx = indices[i];
+            currentBoard[idx] = 0;
         }
-        setTimeout(() => container.remove(), 4500);
-    }
-
-    function updateStatus(msg) {
-        if (!currentGameOver) statusEl.innerHTML = msg;
-        else statusEl.innerHTML = "🏆 Vitória! Clique em NOVO.";
-        statusEl.style.color = "#2c3e2f";
-    }
-
-    function placeSymbol(symbol) {
-        if (currentGameOver) { updateStatus("Jogo finalizado! Comece um novo."); return; }
-        if (selectedRow === -1 || selectedCol === -1) { updateStatus("🔍 Primeiro, toque numa célula."); return; }
-        const row = selectedRow, col = selectedCol;
-        if (fixedCells[row][col]) { updateStatus("🔒 Célula fixa!"); return; }
-        board[row][col] = symbol;
-        const ok = isValidPlacement(board, row, col, symbol);
-        updateStatus(ok ? `✅ ${symbol} inserido!` : `⚠️ Conflito! ${symbol} inválido.`);
-        renderGrid();
-        if (checkVictory()) {
-            currentGameOver = true;
-            statusEl.innerHTML = "🎉✨ VITÓRIA! ✨🎉";
-            launchConfetti();
-            renderGrid();
+        
+        for (let i = 0; i < 81; i++) {
+            if (currentBoard[i] !== 0) initialBoard[i] = true;
         }
+
+        selectedCellIndex = null;
+        updateMessage("Novo desafio! Escolha uma célula e clique em um botão de símbolo.");
+        renderBoard();
+        saveGameState();
     }
 
-    function clearCell() {
-        if (currentGameOver) { updateStatus("Jogo vencido, inicie novo."); return; }
-        if (selectedRow === -1 || selectedCol === -1) { updateStatus("Selecione uma célula."); return; }
-        if (fixedCells[selectedRow][selectedCol]) { updateStatus("Célula fixa!"); return; }
-        if (board[selectedRow][selectedCol] !== "") {
-            board[selectedRow][selectedCol] = "";
-            updateStatus("🧹 Célula limpa.");
-            renderGrid();
-            if (checkVictory()) {
-                currentGameOver = true;
-                statusEl.innerHTML = "🎉✨ VITÓRIA! ✨🎉";
-                launchConfetti();
-                renderGrid();
+    function renderBoard() {
+        const boardDiv = document.getElementById('board');
+        boardDiv.innerHTML = '';
+
+        for (let i = 0; i < 81; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            if (initialBoard[i]) cell.classList.add('fixed');
+            
+            if (currentBoard[i] !== 0) {
+                cell.innerText = SYMBOLS[currentBoard[i] - 1];
             }
-        } else updateStatus("Célula já vazia.");
+
+            cell.addEventListener('click', () => selectCell(i, cell));
+            boardDiv.appendChild(cell);
+        }
     }
 
-    function renderGrid() {
-        gridEl.innerHTML = "";
-        // Determinar o bloco da célula selecionada
-        let blockStartRow = -1, blockStartCol = -1;
-        if (selectedRow !== -1 && selectedCol !== -1) {
-            blockStartRow = Math.floor(selectedRow / 3) * 3;
-            blockStartCol = Math.floor(selectedCol / 3) * 3;
+    function selectCell(index, element) {
+        if (initialBoard[index] || isGameWon) return;
+        const allCells = document.querySelectorAll('.cell');
+        allCells.forEach(c => c.classList.remove('selected'));
+        selectedCellIndex = index;
+        element.classList.add('selected');
+        
+        if (document.getElementById('subtitle-msg').innerText.includes("Novo desafio")) {
+            updateMessage("Agora escolha um símbolo abaixo.");
         }
-
-        for (let i = 0; i < SIZE; i++) {
-            for (let j = 0; j < SIZE; j++) {
-                const val = board[i][j];
-                const isFixed = fixedCells[i][j];
-                const isSelected = (selectedRow === i && selectedCol === j);
-                let hasError = false;
-                if (val !== "" && !isValidPlacement(board, i, j, val)) hasError = true;
-                
-                const cell = document.createElement("div");
-                cell.className = "cell";
-                if (isFixed) cell.classList.add("preset");
-                if (isSelected) cell.classList.add("selected");
-                if (hasError && !isFixed) cell.classList.add("error");
-                
-                // Aplicar bordas: padrão navy, se estiver no bloco selecionado, borda preta 2px
-                let borderStyle = "1px solid navy";
-                if (selectedRow !== -1 && i >= blockStartRow && i < blockStartRow+3 && j >= blockStartCol && j < blockStartCol+3) {
-                    borderStyle = "2px solid black";
-                }
-                cell.style.border = borderStyle;
-                
-                // Destacar linha/coluna (apenas fundo claro) - opcional
-                if (selectedRow !== -1 && selectedCol !== -1 && !isSelected) {
-                    if (i === selectedRow || j === selectedCol) {
-                        cell.style.backgroundColor = "#f0f8ff";
-                    }
-                }
-                
-                cell.textContent = val === "" ? "·" : val;
-                if (val === "") cell.style.color = "#8b7a5b";
-                
-                cell.addEventListener("click", (() => {
-                    if (currentGameOver) { updateStatus("Jogo encerrado. NOVO jogo."); return; }
-                    if (fixedCells[i][j]) {
-                        selectedRow = i; selectedCol = j;
-                        updateStatus(`🔷 Fixa: ${board[i][j]}`);
-                    } else {
-                        selectedRow = i; selectedCol = j;
-                        updateStatus("🎯 Célula selecionada. Toque num símbolo.");
-                    }
-                    renderGrid();
-                }));
-                gridEl.appendChild(cell);
-            }
-        }
-        if (currentGameOver) statusEl.innerHTML = "🏆 VITÓRIA! Parabéns! 🏆";
     }
 
-    function buildPalette() {
-        const palette = document.getElementById("symbolPalette");
-        palette.innerHTML = "";
-        SYMBOLS.forEach(sym => {
-            const btn = document.createElement("button");
-            btn.textContent = sym;
-            btn.className = "symbol-btn";
-            btn.addEventListener("click", () => {
-                if (currentGameOver) { updateStatus("Partida encerrada. NOVO jogo."); return; }
-                placeSymbol(sym);
-                btn.classList.add("active-tool");
-                setTimeout(() => btn.classList.remove("active-tool"), 150);
-            });
-            palette.appendChild(btn);
+    function setupSymbolPad() {
+        const pad = document.getElementById('symbol-pad');
+        SYMBOLS.forEach((sym, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'symbol-btn';
+            btn.innerText = sym;
+            btn.onclick = () => placeSymbol(i + 1);
+            pad.appendChild(btn);
         });
-        const erase = document.createElement("button");
-        erase.textContent = "⌫";
-        erase.className = "symbol-btn";
-        erase.addEventListener("click", () => clearCell());
-        palette.appendChild(erase);
     }
 
-    function newGame() {
-        generateNewPuzzle();
-        selectedRow = -1;
-        selectedCol = -1;
-        currentGameOver = false;
-        renderGrid();
-        updateStatus("✨ Novo jogo! Divirta-se.");
+    function placeSymbol(num) {
+        if (selectedCellIndex === null || isGameWon) return; 
+        
+        const cell = document.getElementById('board').children[selectedCellIndex];
+        const isMoveValid = isValid(currentBoard, selectedCellIndex, num);
+
+        currentBoard[selectedCellIndex] = num;
+        cell.innerText = SYMBOLS[num - 1];
+        
+        if (!isMoveValid) {
+            updateMessage("Esse já foi inserido na grade. Observe.", "error");
+            setTimeout(() => {
+                if(document.getElementById('subtitle-msg').innerText.includes("Esse já foi")) {
+                    updateMessage("Escolha uma célula e insira o próximo símbolo.");
+                }
+            }, 2500);
+        } else {
+            updateMessage("Boa jogada! Continue.", "success");
+            setTimeout(() => {
+                if(document.getElementById('subtitle-msg').innerText.includes("Boa jogada") && !isGameWon) {
+                    updateMessage("Escolha uma célula e insira o próximo símbolo.");
+                }
+            }, 1500);
+        }
+        
+        saveGameState(); 
+        checkWinCondition();
     }
 
-    function checkBoard() {
-        if (currentGameOver) { updateStatus("Já venceu! Comece um novo."); return; }
-        let empty = false, conflicts = 0;
-        for (let i = 0; i < SIZE; i++) {
-            for (let j = 0; j < SIZE; j++) {
-                const v = board[i][j];
-                if (v === "") empty = true;
-                else if (!isValidPlacement(board, i, j, v)) conflicts++;
+    function clearBoard() {
+        if (selectedCellIndex === null || isGameWon) return;
+
+        if (initialBoard[selectedCellIndex]) {
+            updateMessage("Não é possível limpar uma célula fixa.", "error");
+            return;
+        }
+
+        currentBoard[selectedCellIndex] = 0;
+        const cell = document.getElementById('board').children[selectedCellIndex];
+        cell.innerText = '';
+        
+        saveGameState();
+        updateMessage("Célula limpa!", "success");
+        setTimeout(() => {
+            if(!isGameWon) updateMessage("Escolha uma célula e insira o próximo símbolo.");
+        }, 1500);
+    }
+
+    // --- LÓGICA DE CONTROLE DE DICAS ---
+    function updateHintButtonState() {
+        const btn = document.getElementById('btn-dicas');
+        const timeLeft = hintBlockedUntil - Date.now();
+
+        if (timeLeft > 0) {
+            // Bloqueado
+            btn.classList.add('blocked');
+            // Configura um timer para atualizar o botão exatamente quando o tempo acabar
+            if(hintTimerId) clearTimeout(hintTimerId);
+            hintTimerId = setTimeout(updateHintButtonState, timeLeft);
+        } else {
+            // Liberado
+            btn.classList.remove('blocked');
+        }
+    }
+
+    function requestHint() {
+        if (isGameWon) return;
+        
+        // Verifica se está bloqueado (retorna silenciosamente, sem avisos)
+        if (Date.now() < hintBlockedUntil) return;
+
+        // Se passou do bloqueio (por garantia), reseta
+        if (hintBlockedUntil > 0 && Date.now() >= hintBlockedUntil) {
+            hintCount = 0;
+            localStorage.setItem('sym_hint_count', 0);
+        }
+
+        // Usa a dica (não mostra mensagem de sucesso para manter o foco na grade)
+        showHintOverlay();
+
+        // Contabiliza a dica usada
+        hintCount++;
+        localStorage.setItem('sym_hint_count', hintCount);
+
+        // Se usou 5 dicas, bloqueia por 3 minutos
+        if (hintCount >= 5) {
+            hintBlockedUntil = Date.now() + (3 * 60 * 1000); // 3 minutos em milissegundos
+            localStorage.setItem('sym_hint_blocked_until', hintBlockedUntil);
+            hintCount = 0; // Reseta o contador para o próximo ciclo
+            localStorage.setItem('sym_hint_count', hintCount);
+            
+            // Atualiza o botão para a cor cinza (bloqueado)
+            updateHintButtonState(); 
+        }
+    }
+
+    function showHintOverlay() {
+        const overlay = document.getElementById('hint-overlay');
+        const hintGrid = document.getElementById('hint-grid');
+        hintGrid.innerHTML = '';
+
+        for (let i = 0; i < 81; i++) {
+            const hintCell = document.createElement('div');
+            hintCell.className = 'hint-cell';
+
+            if (currentBoard[i] === 0 || currentBoard[i] !== solutionBoard[i]) {
+                hintCell.innerText = SYMBOLS[solutionBoard[i] - 1];
+            }
+            
+            hintGrid.appendChild(hintCell);
+        }
+
+        overlay.classList.remove('hidden');
+
+        setTimeout(() => {
+            overlay.classList.add('hidden');
+        }, 5000); // Dica na tela por 5 segundos
+    }
+
+    function checkWinCondition() {
+        for (let i = 0; i < 81; i++) {
+            if (currentBoard[i] !== solutionBoard[i]) {
+                return false; 
             }
         }
-        if (conflicts === 0 && !empty) {
-            statusEl.innerHTML = "🎉✨ PERFEITO! VITÓRIA! ✨🎉";
-            currentGameOver = true;
-            launchConfetti();
-            renderGrid();
-        } else if (conflicts === 0 && empty) {
-            statusEl.innerHTML = "✅ Nenhum conflito! Continue preenchendo.";
-        } else {
-            statusEl.innerHTML = `⚠️ ${conflicts} célula(s) em conflito!`;
+        
+        if (!isGameWon) {
+            isGameWon = true;
+            updateMessage("🎉 Parabéns! Você resolveu o desafio!", "success");
+            triggerSymbolRain();
         }
-        renderGrid();
+        return true;
     }
 
-    document.getElementById("newGameBtn").addEventListener("click", newGame);
-    document.getElementById("clearBtn").addEventListener("click", clearCell);
-    document.getElementById("checkBtn").addEventListener("click", checkBoard);
-
-    function init() {
-        buildPalette();
-        generateNewPuzzle();
-        renderGrid();
+    function triggerSymbolRain() {
+        const layer = document.getElementById('celebration-layer');
+        layer.innerHTML = ''; 
+        const colors = ['#FFD700', '#4CAF50', '#2196F3', '#F44336', '#9C27B0', '#FF9800'];
+        
+        for (let i = 0; i < 60; i++) {
+            const span = document.createElement('span');
+            span.className = 'falling-symbol';
+            
+            span.innerText = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+            span.style.left = Math.random() * 100 + '%';
+            span.style.color = colors[Math.floor(Math.random() * colors.length)];
+            span.style.animationDuration = (Math.random() * 2 + 1.5) + 's'; 
+            span.style.animationDelay = (Math.random() * 1) + 's'; 
+            
+            layer.appendChild(span);
+        }
     }
-    init();
+
+    window.onload = () => {
+        setupSymbolPad();
+        loadGameState();
+        updateHintButtonState(); // Checa o bloqueio assim que abre o app
+    };
 </script>
 </body>
 </html>
