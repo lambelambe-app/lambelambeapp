@@ -196,13 +196,15 @@
     }
 
     // --- LÓGICA DA DICA (VIA NAVEGAÇÃO) ---
-    function requestHint() {
-        // 1. Salva o estado e avisa que há uma dica pendente
-        saveGameState(true); 
-        
-        // 2. Alerta o usuário para mudar de tela
-        alert("Para ganhar a dica, vá para o menu do aplicativo e mude de tela para assistir ao vídeo. Quando voltar, a dica aparecerá!");
-    }
+function requestHint() {
+    saveGameState(true);
+    
+    // Salva o estado e tenta simular o botão de voltar do celular
+    alert("Carregando anúncio...");
+    setTimeout(() => {
+        window.history.back(); // Isso simula o botão Voltar
+    }, 500);
+}
 
     function showHintOverlay() {
         const overlay = document.getElementById('hint-overlay');
