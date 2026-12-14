@@ -140,6 +140,29 @@
             text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
         }
 
+        /* --- CELEBRATION ANIMATION (CHUVA DE SÍMBOLOS) --- */
+        #celebration-layer {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 999;
+            overflow: hidden;
+        }
+
+        .falling-symbol {
+            position: absolute;
+            top: -50px;
+            font-size: 28px;
+            font-weight: 700;
+            animation: fall linear forwards;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-50px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+        /* ---------------------------------------------- */
+
         /* TECLADO */
         .symbol-pad {
             display: grid;
@@ -199,6 +222,9 @@
 </head>
 <body>
 
+<!-- Camada onde os símbolos vão cair -->
+<div id="celebration-layer"></div>
+
 <div class="game-container">
     <h1>SYMBOLUM</h1>
     
@@ -228,6 +254,7 @@
     let solutionBoard = [];
     let initialBoard = [];
     let selectedCellIndex = null;
+    let isGameWon = false; // Trava o jogo após a vitória
 
     function updateMessage(text, type = 'default') {
         const msgEl = document.getElementById('subtitle-msg');
@@ -254,6 +281,7 @@
             initialBoard = JSON.parse(savedInitial);
             renderBoard();
             updateMessage("💾 Jogo restaurado! Continue de onde parou.");
+            checkWinCondition(); // Verifica se o jogo foi ganho antes de fechar
         } else {
             startNewGame();
         }
@@ -302,6 +330,9 @@
     }
 
     function startNewGame() {
+        isGameWon = false; // Reseta a vitória
+        document.getElementById('celebration-layer').innerHTML = ''; // Limpa a chuva de símbolos anterior
+
         const fullBoard = generateFullBoard();
         solutionBoard = [...fullBoard];
         currentBoard = [...fullBoard];
@@ -344,7 +375,7 @@
     }
 
     function selectCell(index, element) {
-        if (initialBoard[index]) return;
+        if (initialBoard[index] || isGameWon) return; // Bloqueia se já ganhou
         const allCells = document.querySelectorAll('.cell');
         allCells.forEach(c => c.classList.remove('selected'));
         selectedCellIndex = index;
@@ -366,49 +397,39 @@
         });
     }
 
-    // --- FUNÇÃO REFATORADA: PERMITE A INSERÇÃO E MANTÉM A MENSAGEM ---
     function placeSymbol(num) {
-        if (selectedCellIndex === null) return;
+        if (selectedCellIndex === null || isGameWon) return; // Bloqueia se já ganhou
         
         const cell = document.getElementById('board').children[selectedCellIndex];
-        
-        // Verifica se é válido (para fins de mensagem)
         const isMoveValid = isValid(currentBoard, selectedCellIndex, num);
 
-        // 1. Insere o símbolo SEMPRE (o jogador tem a liberdade de errar)
         currentBoard[selectedCellIndex] = num;
         cell.innerText = SYMBOLS[num - 1];
         
-        // 2. Gerencia as mensagens com base na validade
         if (!isMoveValid) {
-            // Se houver repetição na linha/coluna/quadrante
             updateMessage("Esse já foi inserido na grade. Observe.", "error");
-            
-            // Opcional: Volta a mensagem neutra após 2,5s
             setTimeout(() => {
                 if(document.getElementById('subtitle-msg').innerText.includes("Esse já foi")) {
                     updateMessage("Escolha uma célula e insira o próximo símbolo.");
                 }
             }, 2500);
         } else {
-            // Se a jogada for válida
             updateMessage("Boa jogada! Continue.", "success");
-            
             setTimeout(() => {
-                if(document.getElementById('subtitle-msg').innerText.includes("Boa jogada")) {
+                if(document.getElementById('subtitle-msg').innerText.includes("Boa jogada") && !isGameWon) {
                     updateMessage("Escolha uma célula e insira o próximo símbolo.");
                 }
             }, 1500);
         }
         
         saveGameState(); 
+        
+        // AQUI ESTÁ O PULO DO GATO: Verifica se o jogo foi vencido a cada jogada
+        checkWinCondition();
     }
 
     function clearBoard() {
-        if (selectedCellIndex === null) {
-            updateMessage("Selecione a célula que deseja limpar primeiro.", "error");
-            return;
-        }
+        if (selectedCellIndex === null || isGameWon) return;
 
         if (initialBoard[selectedCellIndex]) {
             updateMessage("Não é possível limpar uma célula fixa.", "error");
@@ -416,19 +437,18 @@
         }
 
         currentBoard[selectedCellIndex] = 0;
-        
         const cell = document.getElementById('board').children[selectedCellIndex];
         cell.innerText = '';
         
         saveGameState();
         updateMessage("Célula limpa!", "success");
-        
         setTimeout(() => {
-            updateMessage("Escolha uma célula e insira o próximo símbolo.");
+            if(!isGameWon) updateMessage("Escolha uma célula e insira o próximo símbolo.");
         }, 1500);
     }
 
     function requestHint() {
+        if (isGameWon) return;
         updateMessage("💡 Mostrando os símbolos por 5 segundos...", "success");
         showHintOverlay();
     }
@@ -453,8 +473,47 @@
 
         setTimeout(() => {
             overlay.classList.add('hidden');
-            updateMessage("Parabéns! Complete outra grade.");
+            if(!isGameWon) updateMessage("Parabéns! Continue completando as grades.");
         }, 5000);
+    }
+
+    // --- LÓGICA DE VITÓRIA E CELEBRAÇÃO ---
+    function checkWinCondition() {
+        // Verifica se há algum espaço em branco ou se algo está diferente da solução
+        for (let i = 0; i < 81; i++) {
+            if (currentBoard[i] !== solutionBoard[i]) {
+                return false; // Ainda não ganhou
+            }
+        }
+        
+        // Se o código chegar aqui, o tabuleiro está 100% correto!
+        if (!isGameWon) {
+            isGameWon = true;
+            updateMessage("🎉 Parabéns! Você resolveu o desafio!", "success");
+            triggerSymbolRain();
+        }
+        return true;
+    }
+
+    function triggerSymbolRain() {
+        const layer = document.getElementById('celebration-layer');
+        layer.innerHTML = ''; // Limpa a chuva anterior
+        const colors = ['#FFD700', '#4CAF50', '#2196F3', '#F44336', '#9C27B0', '#FF9800'];
+        
+        // Cria 60 símbolos caindo aleatoriamente
+        for (let i = 0; i < 60; i++) {
+            const span = document.createElement('span');
+            span.className = 'falling-symbol';
+            
+            // Sorteia um símbolo, cor, posição e tempo
+            span.innerText = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+            span.style.left = Math.random() * 100 + '%';
+            span.style.color = colors[Math.floor(Math.random() * colors.length)];
+            span.style.animationDuration = (Math.random() * 2 + 1.5) + 's'; // Entre 1.5s e 3.5s
+            span.style.animationDelay = (Math.random() * 1) + 's'; // Atraso de até 1s para não caírem todas juntas
+            
+            layer.appendChild(span);
+        }
     }
 
     window.onload = () => {
