@@ -21,7 +21,7 @@
             align-items: flex-start;
             min-height: 100vh;
             margin: 0;
-            /* Margem de 100px no fundo para o banner do AppCreator24 não cobrir os botões */
+            /* Margem de 100px no fundo para o banner do AppCreator24 */
             padding: 15px 10px 100px 10px;
         }
 
@@ -50,7 +50,7 @@
             font-size: 12px;
             color: #666;
             margin-bottom: 15px;
-            min-height: 15px; /* Evita que o layout pule ao mudar o texto */
+            min-height: 15px;
         }
 
         /* A GRADE 9x9 */
@@ -106,7 +106,7 @@
             border-radius: 12px;
             opacity: 1;
             transition: opacity 0.3s ease;
-            pointer-events: none; /* Impede cliques no tabuleiro enquanto a dica está na tela */
+            pointer-events: none;
         }
 
         #hint-overlay.hidden {
@@ -128,7 +128,7 @@
             align-items: center;
             font-size: clamp(14px, 4vw, 20px);
             font-weight: 700;
-            color: #FFD700; /* Dourado */
+            color: #FFD700;
             text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
         }
 
@@ -187,13 +187,6 @@
         .btn-novo { background-color: #2E7D32; color: white; }
         
         .btn:active { transform: scale(0.96); }
-        
-        /* Botão desabilitado (quando a dica já foi usada) */
-        .btn-dicas.used {
-            background-color: #A5D6A7;
-            color: #555;
-            box-shadow: none;
-        }
     </style>
 </head>
 <body>
@@ -213,7 +206,7 @@
 
     <div class="action-buttons">
         <button class="btn btn-limpar" onclick="clearBoard()">🗑️ LIMPAR</button>
-        <button class="btn btn-dicas" id="btn-dicas" onclick="requestHint()">💡 DICAS</button>
+        <button class="btn btn-dicas" onclick="requestHint()">💡 DICAS</button>
         <button class="btn btn-novo" onclick="startNewGame()">🔄 NOVO</button>
     </div>
 </div>
@@ -226,34 +219,24 @@
     let solutionBoard = [];
     let initialBoard = [];
     let selectedCellIndex = null;
-    let hintUsed = false; // Controle de dica por partida
 
     // --- SISTEMA DE SALVAMENTO AUTOMÁTICO ---
     function saveGameState() {
         localStorage.setItem('sym_current', JSON.stringify(currentBoard));
         localStorage.setItem('sym_solution', JSON.stringify(solutionBoard));
         localStorage.setItem('sym_initial', JSON.stringify(initialBoard));
-        localStorage.setItem('sym_hint_used', hintUsed);
     }
 
     function loadGameState() {
         const savedCurrent = localStorage.getItem('sym_current');
         const savedSolution = localStorage.getItem('sym_solution');
         const savedInitial = localStorage.getItem('sym_initial');
-        const savedHint = localStorage.getItem('sym_hint_used');
 
         if (savedCurrent && savedSolution && savedInitial) {
             currentBoard = JSON.parse(savedCurrent);
             solutionBoard = JSON.parse(savedSolution);
             initialBoard = JSON.parse(savedInitial);
-            hintUsed = savedHint === 'true';
-
             renderBoard();
-            updateHintButtonState();
-            
-            if (hintUsed) {
-                document.getElementById('subtitle-msg').innerText = "💡 Dica já utilizada nesta partida.";
-            }
         } else {
             startNewGame();
         }
@@ -302,9 +285,6 @@
 
     // --- INICIALIZAÇÃO ---
     function startNewGame() {
-        localStorage.removeItem('sym_current'); // Limpa o save anterior
-        hintUsed = false; // Reseta a dica
-        
         const fullBoard = generateFullBoard();
         solutionBoard = [...fullBoard];
         currentBoard = [...fullBoard];
@@ -326,7 +306,6 @@
         document.getElementById('subtitle-msg').innerText = "🎲 Novo desafio! Escolha uma célula.";
         
         renderBoard();
-        updateHintButtonState();
         saveGameState();
     }
 
@@ -386,31 +365,8 @@
     }
 
     // --- LÓGICA DE DICAS ---
-    function updateHintButtonState() {
-        const btnDicas = document.getElementById('btn-dicas');
-        if (hintUsed) {
-            btnDicas.classList.add('used');
-            btnDicas.innerText = "💡 ESGOTADA";
-        } else {
-            btnDicas.classList.remove('used');
-            btnDicas.innerText = "💡 DICAS";
-        }
-    }
-
     function requestHint() {
-        // Regra de 1 dica por partida
-        if (hintUsed) {
-            alert("Você já usou sua dica nesta rodada! Tente resolver ou clique em NOVO para um novo desafio.");
-            return;
-        }
-
-        // Marca como usada e salva
-        hintUsed = true;
-        saveGameState();
-        updateHintButtonState();
-        document.getElementById('subtitle-msg').innerText = "💡 Usando sua dica única...";
-
-        // Mostra a dica
+        // Executa a dica imediatamente, sem restrições
         showHintOverlay();
     }
 
@@ -436,15 +392,12 @@
         // Esconde a dica depois de 5 segundos
         setTimeout(() => {
             overlay.classList.add('hidden');
-            if(!hintUsed) {
-                document.getElementById('subtitle-msg').innerText = "🎲 Novo desafio! Escolha uma célula.";
-            }
         }, 5000);
     }
 
     window.onload = () => {
         setupSymbolPad();
-        loadGameState(); // Carrega o jogo salvo se existir
+        loadGameState();
     };
 </script>
 </body>
