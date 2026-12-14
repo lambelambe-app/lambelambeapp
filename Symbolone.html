@@ -44,14 +44,13 @@
             margin: 0 0 5px 0;
         }
 
-        /* PAINEL DE MENSAGENS DINÂMICO */
         .subtitle {
             text-align: center;
             font-size: 13px;
             font-weight: 600;
             color: #666;
             margin-bottom: 15px;
-            min-height: 36px; /* Altura mínima para não pular layout quando o texto for maior */
+            min-height: 36px; 
             display: flex;
             align-items: center;
             justify-content: center;
@@ -59,13 +58,8 @@
             line-height: 1.3;
         }
 
-        .subtitle.error {
-            color: #D32F2F; /* Vermelho para erros */
-        }
-        
-        .subtitle.success {
-            color: #2E7D32; /* Verde para sucesso */
-        }
+        .subtitle.error { color: #D32F2F; }
+        .subtitle.success { color: #2E7D32; }
 
         /* A GRADE 9x9 */
         .board-wrapper {
@@ -213,7 +207,6 @@
 <div class="game-container">
     <h1>SYMBOLUM</h1>
     
-    <!-- Mensagem Dinâmica -->
     <div class="subtitle" id="subtitle-msg">🎲 Novo desafio! Escolha uma célula e clique em um botão de símbolo.</div>
 
     <div class="board-wrapper">
@@ -241,20 +234,14 @@
     let initialBoard = [];
     let selectedCellIndex = null;
 
-    // Função para atualizar a mensagem do subtítulo
     function updateMessage(text, type = 'default') {
         const msgEl = document.getElementById('subtitle-msg');
         msgEl.innerText = text;
-        
-        // Remove classes antigas
         msgEl.classList.remove('error', 'success');
-        
-        // Adiciona a classe correta
         if (type === 'error') msgEl.classList.add('error');
         if (type === 'success') msgEl.classList.add('success');
     }
 
-    // --- SISTEMA DE SALVAMENTO AUTOMÁTICO ---
     function saveGameState() {
         localStorage.setItem('sym_current', JSON.stringify(currentBoard));
         localStorage.setItem('sym_solution', JSON.stringify(solutionBoard));
@@ -277,7 +264,6 @@
         }
     }
 
-    // --- GERAÇÃO DO SUDOKU ---
     function generateFullBoard() {
         let board = Array(BOARD_SIZE).fill(0);
         solveBoard(board);
@@ -320,7 +306,6 @@
         return true;
     }
 
-    // --- INICIALIZAÇÃO ---
     function startNewGame() {
         const fullBoard = generateFullBoard();
         solutionBoard = [...fullBoard];
@@ -340,10 +325,7 @@
         }
 
         selectedCellIndex = null;
-        
-        // Mensagem ao iniciar um novo jogo
         updateMessage("Novo desafio! Escolha uma célula e clique em um botão de símbolo.");
-        
         renderBoard();
         saveGameState();
     }
@@ -373,13 +355,11 @@
         selectedCellIndex = index;
         element.classList.add('selected');
         
-        // Se o jogador selecionar uma célula, dá uma dica de como jogar
         if (document.getElementById('subtitle-msg').innerText.includes("Novo desafio")) {
             updateMessage("Agora escolha um símbolo abaixo.");
         }
     }
 
-    // --- TECLADO ---
     function setupSymbolPad() {
         const pad = document.getElementById('symbol-pad');
         SYMBOLS.forEach((sym, i) => {
@@ -391,17 +371,13 @@
         });
     }
 
-    // --- VALIDAÇÃO E INSERÇÃO DO SÍMBOLO ---
     function placeSymbol(num) {
         if (selectedCellIndex === null) return;
         
         const cell = document.getElementById('board').children[selectedCellIndex];
 
-        // 1. Verifica se a jogada é válida 
         if (!isValid(currentBoard, selectedCellIndex, num)) {
             cell.classList.add('error');
-            
-            // MENSAGEM DE ERRO
             updateMessage("Esse já foi inserido na grade. Observe.", "error");
             
             setTimeout(() => {
@@ -411,23 +387,18 @@
                 } else {
                     cell.innerText = '';
                 }
-                
-                // Restaura a mensagem normal após 2,5 segundos
                 updateMessage("Escolha um símbolo para inserir.");
             }, 2500); 
             
             return;
         }
 
-        // 2. Se for válida, insere normalmente
         currentBoard[selectedCellIndex] = num;
         cell.innerText = SYMBOLS[num - 1];
         cell.classList.remove('error');
         
-        // MENSAGEM DE SUCESSO
         updateMessage("Boa jogada! Continue.", "success");
         
-        // Volta a mensagem padrão após 1,5 segundos
         setTimeout(() => {
             if(!document.getElementById('subtitle-msg').innerText.includes("restaurado")) {
                 updateMessage("Escolha uma célula e insira o próximo símbolo.");
@@ -437,17 +408,36 @@
         saveGameState(); 
     }
 
+    // --- FUNÇÃO LIMPAR REFATORADA ---
     function clearBoard() {
-        for (let i = 0; i < 81; i++) {
-            if (!initialBoard[i]) currentBoard[i] = 0;
+        // 1. Se nenhuma célula estiver selecionada
+        if (selectedCellIndex === null) {
+            updateMessage("Selecione a célula que deseja limpar primeiro.", "error");
+            return;
         }
-        selectedCellIndex = null;
-        renderBoard();
-        updateMessage("Tabuleiro limpo! Comece de novo.");
+
+        // 2. Se a célula selecionada for uma das fixas (geradas pelo sistema)
+        if (initialBoard[selectedCellIndex]) {
+            updateMessage("Não é possível limpar uma célula fixa.", "error");
+            return;
+        }
+
+        // 3. Limpa apenas a célula selecionada
+        currentBoard[selectedCellIndex] = 0;
+        
+        const cell = document.getElementById('board').children[selectedCellIndex];
+        cell.innerText = '';
+        cell.classList.remove('error');
+        
         saveGameState();
+        updateMessage("Célula limpa!", "success");
+        
+        // Volta a mensagem padrão após 1,5 segundos
+        setTimeout(() => {
+            updateMessage("Escolha uma célula e insira o próximo símbolo.");
+        }, 1500);
     }
 
-    // --- LÓGICA DE DICAS ---
     function requestHint() {
         updateMessage("💡 Mostrando os símbolos por 5 segundos...", "success");
         showHintOverlay();
