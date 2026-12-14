@@ -21,7 +21,6 @@
             align-items: flex-start;
             min-height: 100vh;
             margin: 0;
-            /* Margem de 100px no fundo para o banner do AppCreator24 */
             padding: 15px 10px 100px 10px;
         }
 
@@ -83,7 +82,7 @@
             color: #2E4A3D;
             cursor: pointer;
             border: 0.5px solid #D1D5D1;
-            transition: background 0.2s;
+            transition: background 0.2s, color 0.2s;
             background-color: #F9F8F3;
         }
 
@@ -96,6 +95,12 @@
 
         .cell.fixed { background-color: #EFECE0; font-weight: 700; cursor: not-allowed; }
         .cell.selected { background-color: #D3E4DB; }
+        
+        /* Estilo para quando o jogador tenta colocar um símbolo inválido */
+        .cell.error { 
+            color: #D32F2F !important; 
+            background-color: #FFEBEE !important; 
+        }
 
         /* OVERLAY DE DICAS */
         #hint-overlay {
@@ -265,13 +270,18 @@
         return false;
     }
 
+    // Função que verifica se o número pode ser colocado naquela posição
     function isValid(board, index, num) {
         let row = Math.floor(index / 9);
         let col = index % 9;
+        
+        // Verifica a linha e a coluna
         for (let i = 0; i < 9; i++) {
             if (board[row * 9 + i] === num && row * 9 + i !== index) return false;
             if (board[i * 9 + col] === num && i * 9 + col !== index) return false;
         }
+        
+        // Verifica o quadrante 3x3
         let boxRow = Math.floor(row / 3) * 3;
         let boxCol = Math.floor(col / 3) * 3;
         for (let i = 0; i < 3; i++) {
@@ -347,11 +357,36 @@
         });
     }
 
+    // --- VALIDAÇÃO E INSERÇÃO DO SÍMBOLO ---
     function placeSymbol(num) {
         if (selectedCellIndex === null) return;
-        currentBoard[selectedCellIndex] = num;
+        
         const cell = document.getElementById('board').children[selectedCellIndex];
+
+        // 1. Verifica se a jogada é válida de acordo com as regras do Sudoku
+        if (!isValid(currentBoard, selectedCellIndex, num)) {
+            // Jogada inválida! Pinta de vermelho, toca um aviso e não insere.
+            cell.classList.add('error');
+            
+            // Remove o vermelho após 800 milissegundos (0,8 segundos)
+            setTimeout(() => {
+                cell.classList.remove('error');
+                // Restaura o símbolo que estava antes (se houver)
+                if (currentBoard[selectedCellIndex] !== 0) {
+                    cell.innerText = SYMBOLS[currentBoard[selectedCellIndex] - 1];
+                } else {
+                    cell.innerText = '';
+                }
+            }, 800);
+            
+            return; // Bloqueia a inserção
+        }
+
+        // 2. Se for válida, insere normalmente
+        currentBoard[selectedCellIndex] = num;
         cell.innerText = SYMBOLS[num - 1];
+        cell.classList.remove('error'); // Remove erro de tentativas anteriores
+        
         saveGameState(); 
     }
 
@@ -366,7 +401,6 @@
 
     // --- LÓGICA DE DICAS ---
     function requestHint() {
-        // Executa a dica imediatamente, sem restrições
         showHintOverlay();
     }
 
@@ -379,7 +413,7 @@
             const hintCell = document.createElement('div');
             hintCell.className = 'hint-cell';
 
-            // Se a célula está vazia ou errada, mostra o símbolo correto
+            // Mostra o símbolo correto se a célula estiver vazia ou errada
             if (currentBoard[i] === 0 || currentBoard[i] !== solutionBoard[i]) {
                 hintCell.innerText = SYMBOLS[solutionBoard[i] - 1];
             }
@@ -389,7 +423,6 @@
 
         overlay.classList.remove('hidden');
 
-        // Esconde a dica depois de 5 segundos
         setTimeout(() => {
             overlay.classList.add('hidden');
         }, 5000);
