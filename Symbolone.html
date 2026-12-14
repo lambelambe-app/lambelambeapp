@@ -44,12 +44,27 @@
             margin: 0 0 5px 0;
         }
 
+        /* PAINEL DE MENSAGENS DINÂMICO */
         .subtitle {
             text-align: center;
-            font-size: 12px;
+            font-size: 13px;
+            font-weight: 600;
             color: #666;
             margin-bottom: 15px;
-            min-height: 15px;
+            min-height: 36px; /* Altura mínima para não pular layout quando o texto for maior */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.3s ease;
+            line-height: 1.3;
+        }
+
+        .subtitle.error {
+            color: #D32F2F; /* Vermelho para erros */
+        }
+        
+        .subtitle.success {
+            color: #2E7D32; /* Verde para sucesso */
         }
 
         /* A GRADE 9x9 */
@@ -96,7 +111,6 @@
         .cell.fixed { background-color: #EFECE0; font-weight: 700; cursor: not-allowed; }
         .cell.selected { background-color: #D3E4DB; }
         
-        /* Estilo para quando o jogador tenta colocar um símbolo inválido */
         .cell.error { 
             color: #D32F2F !important; 
             background-color: #FFEBEE !important; 
@@ -198,7 +212,9 @@
 
 <div class="game-container">
     <h1>SYMBOLUM</h1>
-    <div class="subtitle" id="subtitle-msg">🎲 Novo desafio! Escolha uma célula.</div>
+    
+    <!-- Mensagem Dinâmica -->
+    <div class="subtitle" id="subtitle-msg">🎲 Novo desafio! Escolha uma célula e clique em um botão de símbolo.</div>
 
     <div class="board-wrapper">
         <div id="board"></div>
@@ -225,6 +241,19 @@
     let initialBoard = [];
     let selectedCellIndex = null;
 
+    // Função para atualizar a mensagem do subtítulo
+    function updateMessage(text, type = 'default') {
+        const msgEl = document.getElementById('subtitle-msg');
+        msgEl.innerText = text;
+        
+        // Remove classes antigas
+        msgEl.classList.remove('error', 'success');
+        
+        // Adiciona a classe correta
+        if (type === 'error') msgEl.classList.add('error');
+        if (type === 'success') msgEl.classList.add('success');
+    }
+
     // --- SISTEMA DE SALVAMENTO AUTOMÁTICO ---
     function saveGameState() {
         localStorage.setItem('sym_current', JSON.stringify(currentBoard));
@@ -242,6 +271,7 @@
             solutionBoard = JSON.parse(savedSolution);
             initialBoard = JSON.parse(savedInitial);
             renderBoard();
+            updateMessage("💾 Jogo restaurado! Continue de onde parou.");
         } else {
             startNewGame();
         }
@@ -270,18 +300,15 @@
         return false;
     }
 
-    // Função que verifica se o número pode ser colocado naquela posição
     function isValid(board, index, num) {
         let row = Math.floor(index / 9);
         let col = index % 9;
         
-        // Verifica a linha e a coluna
         for (let i = 0; i < 9; i++) {
             if (board[row * 9 + i] === num && row * 9 + i !== index) return false;
             if (board[i * 9 + col] === num && i * 9 + col !== index) return false;
         }
         
-        // Verifica o quadrante 3x3
         let boxRow = Math.floor(row / 3) * 3;
         let boxCol = Math.floor(col / 3) * 3;
         for (let i = 0; i < 3; i++) {
@@ -313,7 +340,9 @@
         }
 
         selectedCellIndex = null;
-        document.getElementById('subtitle-msg').innerText = "🎲 Novo desafio! Escolha uma célula.";
+        
+        // Mensagem ao iniciar um novo jogo
+        updateMessage("Novo desafio! Escolha uma célula e clique em um botão de símbolo.");
         
         renderBoard();
         saveGameState();
@@ -343,6 +372,11 @@
         allCells.forEach(c => c.classList.remove('selected'));
         selectedCellIndex = index;
         element.classList.add('selected');
+        
+        // Se o jogador selecionar uma célula, dá uma dica de como jogar
+        if (document.getElementById('subtitle-msg').innerText.includes("Novo desafio")) {
+            updateMessage("Agora escolha um símbolo abaixo.");
+        }
     }
 
     // --- TECLADO ---
@@ -363,29 +397,42 @@
         
         const cell = document.getElementById('board').children[selectedCellIndex];
 
-        // 1. Verifica se a jogada é válida de acordo com as regras do Sudoku
+        // 1. Verifica se a jogada é válida 
         if (!isValid(currentBoard, selectedCellIndex, num)) {
-            // Jogada inválida! Pinta de vermelho, toca um aviso e não insere.
             cell.classList.add('error');
             
-            // Remove o vermelho após 800 milissegundos (0,8 segundos)
+            // MENSAGEM DE ERRO
+            updateMessage("Esse já foi inserido na grade. Observe.", "error");
+            
             setTimeout(() => {
                 cell.classList.remove('error');
-                // Restaura o símbolo que estava antes (se houver)
                 if (currentBoard[selectedCellIndex] !== 0) {
                     cell.innerText = SYMBOLS[currentBoard[selectedCellIndex] - 1];
                 } else {
                     cell.innerText = '';
                 }
-            }, 800);
+                
+                // Restaura a mensagem normal após 2,5 segundos
+                updateMessage("Escolha um símbolo para inserir.");
+            }, 2500); 
             
-            return; // Bloqueia a inserção
+            return;
         }
 
         // 2. Se for válida, insere normalmente
         currentBoard[selectedCellIndex] = num;
         cell.innerText = SYMBOLS[num - 1];
-        cell.classList.remove('error'); // Remove erro de tentativas anteriores
+        cell.classList.remove('error');
+        
+        // MENSAGEM DE SUCESSO
+        updateMessage("Boa jogada! Continue.", "success");
+        
+        // Volta a mensagem padrão após 1,5 segundos
+        setTimeout(() => {
+            if(!document.getElementById('subtitle-msg').innerText.includes("restaurado")) {
+                updateMessage("Escolha uma célula e insira o próximo símbolo.");
+            }
+        }, 1500);
         
         saveGameState(); 
     }
@@ -396,11 +443,13 @@
         }
         selectedCellIndex = null;
         renderBoard();
+        updateMessage("Tabuleiro limpo! Comece de novo.");
         saveGameState();
     }
 
     // --- LÓGICA DE DICAS ---
     function requestHint() {
+        updateMessage("💡 Mostrando os símbolos por 5 segundos...", "success");
         showHintOverlay();
     }
 
@@ -413,7 +462,6 @@
             const hintCell = document.createElement('div');
             hintCell.className = 'hint-cell';
 
-            // Mostra o símbolo correto se a célula estiver vazia ou errada
             if (currentBoard[i] === 0 || currentBoard[i] !== solutionBoard[i]) {
                 hintCell.innerText = SYMBOLS[solutionBoard[i] - 1];
             }
@@ -425,6 +473,7 @@
 
         setTimeout(() => {
             overlay.classList.add('hidden');
+            updateMessage("Dica encerrada. Continue jogando!");
         }, 5000);
     }
 
