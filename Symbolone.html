@@ -104,11 +104,6 @@
 
         .cell.fixed { background-color: #EFECE0; font-weight: 700; cursor: not-allowed; }
         .cell.selected { background-color: #D3E4DB; }
-        
-        .cell.error { 
-            color: #D32F2F !important; 
-            background-color: #FFEBEE !important; 
-        }
 
         /* OVERLAY DE DICAS */
         #hint-overlay {
@@ -371,68 +366,63 @@
         });
     }
 
+    // --- FUNÇÃO REFATORADA: PERMITE A INSERÇÃO E MANTÉM A MENSAGEM ---
     function placeSymbol(num) {
         if (selectedCellIndex === null) return;
         
         const cell = document.getElementById('board').children[selectedCellIndex];
+        
+        // Verifica se é válido (para fins de mensagem)
+        const isMoveValid = isValid(currentBoard, selectedCellIndex, num);
 
-        if (!isValid(currentBoard, selectedCellIndex, num)) {
-            cell.classList.add('error');
-            updateMessage("Esse já foi inserido na grade. Observe.", "error");
-            
-            setTimeout(() => {
-                cell.classList.remove('error');
-                if (currentBoard[selectedCellIndex] !== 0) {
-                    cell.innerText = SYMBOLS[currentBoard[selectedCellIndex] - 1];
-                } else {
-                    cell.innerText = '';
-                }
-                updateMessage("Escolha um símbolo para inserir.");
-            }, 2500); 
-            
-            return;
-        }
-
+        // 1. Insere o símbolo SEMPRE (o jogador tem a liberdade de errar)
         currentBoard[selectedCellIndex] = num;
         cell.innerText = SYMBOLS[num - 1];
-        cell.classList.remove('error');
         
-        updateMessage("Boa jogada! Continue.", "success");
-        
-        setTimeout(() => {
-            if(!document.getElementById('subtitle-msg').innerText.includes("restaurado")) {
-                updateMessage("Escolha uma célula e insira o próximo símbolo.");
-            }
-        }, 1500);
+        // 2. Gerencia as mensagens com base na validade
+        if (!isMoveValid) {
+            // Se houver repetição na linha/coluna/quadrante
+            updateMessage("Esse já foi inserido na grade. Observe.", "error");
+            
+            // Opcional: Volta a mensagem neutra após 2,5s
+            setTimeout(() => {
+                if(document.getElementById('subtitle-msg').innerText.includes("Esse já foi")) {
+                    updateMessage("Escolha uma célula e insira o próximo símbolo.");
+                }
+            }, 2500);
+        } else {
+            // Se a jogada for válida
+            updateMessage("Boa jogada! Continue.", "success");
+            
+            setTimeout(() => {
+                if(document.getElementById('subtitle-msg').innerText.includes("Boa jogada")) {
+                    updateMessage("Escolha uma célula e insira o próximo símbolo.");
+                }
+            }, 1500);
+        }
         
         saveGameState(); 
     }
 
-    // --- FUNÇÃO LIMPAR REFATORADA ---
     function clearBoard() {
-        // 1. Se nenhuma célula estiver selecionada
         if (selectedCellIndex === null) {
             updateMessage("Selecione a célula que deseja limpar primeiro.", "error");
             return;
         }
 
-        // 2. Se a célula selecionada for uma das fixas (geradas pelo sistema)
         if (initialBoard[selectedCellIndex]) {
             updateMessage("Não é possível limpar uma célula fixa.", "error");
             return;
         }
 
-        // 3. Limpa apenas a célula selecionada
         currentBoard[selectedCellIndex] = 0;
         
         const cell = document.getElementById('board').children[selectedCellIndex];
         cell.innerText = '';
-        cell.classList.remove('error');
         
         saveGameState();
         updateMessage("Célula limpa!", "success");
         
-        // Volta a mensagem padrão após 1,5 segundos
         setTimeout(() => {
             updateMessage("Escolha uma célula e insira o próximo símbolo.");
         }, 1500);
