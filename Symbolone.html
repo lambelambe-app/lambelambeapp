@@ -338,25 +338,53 @@
 
     // LÓGICA DE DICAS
     function requestHint() {
-        if (typeof AppCreator24 === 'undefined') {
-            showHintOverlay();
-            return;
-        }
+    // 1. O AppCreator24 geralmente usa o objeto "Android" ou "AppCreator24"
+    // Vamos verificar o que existe na página:
+    
+    let bridgeEncontrada = false;
+    let nomeDaFuncao = "";
 
-        try {
-            AppCreator24.showRewardedAd(
-                function onSuccess() {
-                    showHintOverlay();
-                },
-                function onFailure() {
-                    alert("Você precisa assistir ao vídeo completo para ganhar a dica!");
-                }
-            );
-        } catch (e) {
-            console.error("Erro no AdMob:", e);
-            showHintOverlay(); 
-        }
+    if (typeof Android !== 'undefined' && typeof Android.showRewardedAd === 'function') {
+        bridgeEncontrada = true;
+        nomeDaFuncao = "Android.showRewardedAd";
+    } else if (typeof AppCreator24 !== 'undefined' && typeof AppCreator24.showRewardedAd === 'function') {
+        bridgeEncontrada = true;
+        nomeDaFuncao = "AppCreator24.showRewardedAd";
     }
+
+    // 2. Mostra um alerta na tela para você ver o que o app encontrou
+    if (bridgeEncontrada) {
+        alert("✅ Ponte encontrada! O código vai chamar: " + nomeDaFuncao);
+        
+        // Tenta chamar a função encontrada
+        try {
+            if (nomeDaFuncao === "Android.showRewardedAd") {
+                Android.showRewardedAd(
+                    function() { alert("🎉 Sucesso! O usuário assistiu ao vídeo."); showHintOverlay(); },
+                    function() { alert("❌ O usuário fechou o vídeo antes do fim."); }
+                );
+            } else {
+                AppCreator24.showRewardedAd(
+                    function() { alert("🎉 Sucesso! O usuário assistiu ao vídeo."); showHintOverlay(); },
+                    function() { alert("❌ O usuário fechou o vídeo antes do fim."); }
+                );
+            }
+        } catch (error) {
+            alert("Erro ao tentar abrir o vídeo: " + error.message);
+        }
+        
+    } else {
+        // 3. Se não achou, lista tudo que tem no sistema para você procurar o nome certo
+        let keys = Object.keys(window).filter(k => 
+            k.toLowerCase().includes('ad') || 
+            k.toLowerCase().includes('creator') || 
+            k.toLowerCase().includes('android')
+        );
+        
+        alert("❌ Ponte NÃO encontrada!\n\nFunções disponíveis no app: " + keys.join(", ") + "\n\nExibindo dica sem vídeo...");
+        showHintOverlay(); // Fallback: mostra a dica sem o vídeo
+    }
+}
 
     function showHintOverlay() {
         const overlay = document.getElementById('hint-overlay');
