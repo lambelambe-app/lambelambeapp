@@ -219,14 +219,39 @@
         
         .btn:active { transform: scale(0.96); }
 
-        /* ESTILO DE BOTÃO BLOQUEADO (COOLDOWN) */
         .btn-dicas.blocked {
-            background-color: #BDBDBD; /* Cinza */
+            background-color: #BDBDBD;
             color: #757575;
             cursor: not-allowed;
             box-shadow: none;
-            transform: scale(1); /* Impede o efeito de clique */
+            transform: scale(1);
         }
+
+        /* BOTÃO DE COMPARTILHAR (LINHA SECUNDÁRIA) */
+        .share-row {
+            display: flex;
+            justify-content: center;
+            margin-top: 12px;
+            width: 100%;
+        }
+
+        .share-link {
+            background: none;
+            border: 1px solid #D1D5D1;
+            border-radius: 20px;
+            padding: 8px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #2E4A3D;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            transition: all 0.2s ease;
+        }
+
+        .share-link:active { transform: scale(0.96); background-color: #EFECE0; }
     </style>
 </head>
 <body>
@@ -252,6 +277,10 @@
         <button class="btn btn-dicas" id="btn-dicas" onclick="requestHint()">💡 DICAS</button>
         <button class="btn btn-novo" onclick="startNewGame()">🔄 NOVO</button>
     </div>
+
+    <div class="share-row">
+        <button class="share-link" onclick="shareApp()" aria-label="Compartilhar com um amigo">📤 Compartilhar com um amigo</button>
+    </div>
 </div>
 
 <script>
@@ -268,6 +297,10 @@
     let hintCount = parseInt(localStorage.getItem('sym_hint_count')) || 0;
     let hintBlockedUntil = parseInt(localStorage.getItem('sym_hint_blocked_until')) || 0;
     let hintTimerId = null;
+
+    // --- COMPARTILHAMENTO ---
+    const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.manguezawer.app';
+    const SHARE_TEXT = 'Descobri o Symbolum — o Sudoku sem números. Nunca se repete e agora tem memória e dicas. Desafio você a resolver! Baixe aqui: ' + PLAY_STORE_URL;
 
     function updateMessage(text, type = 'default') {
         const msgEl = document.getElementById('subtitle-msg');
@@ -469,13 +502,10 @@
         const timeLeft = hintBlockedUntil - Date.now();
 
         if (timeLeft > 0) {
-            // Bloqueado
             btn.classList.add('blocked');
-            // Configura um timer para atualizar o botão exatamente quando o tempo acabar
             if(hintTimerId) clearTimeout(hintTimerId);
             hintTimerId = setTimeout(updateHintButtonState, timeLeft);
         } else {
-            // Liberado
             btn.classList.remove('blocked');
         }
     }
@@ -483,30 +513,24 @@
     function requestHint() {
         if (isGameWon) return;
         
-        // Verifica se está bloqueado (retorna silenciosamente, sem avisos)
         if (Date.now() < hintBlockedUntil) return;
 
-        // Se passou do bloqueio (por garantia), reseta
         if (hintBlockedUntil > 0 && Date.now() >= hintBlockedUntil) {
             hintCount = 0;
             localStorage.setItem('sym_hint_count', 0);
         }
 
-        // Usa a dica (não mostra mensagem de sucesso para manter o foco na grade)
         showHintOverlay();
 
-        // Contabiliza a dica usada
         hintCount++;
         localStorage.setItem('sym_hint_count', hintCount);
 
-        // Se usou 5 dicas, bloqueia por 3 minutos
         if (hintCount >= 5) {
-            hintBlockedUntil = Date.now() + (3 * 60 * 1000); // 3 minutos em milissegundos
+            hintBlockedUntil = Date.now() + (3 * 60 * 1000);
             localStorage.setItem('sym_hint_blocked_until', hintBlockedUntil);
-            hintCount = 0; // Reseta o contador para o próximo ciclo
+            hintCount = 0; 
             localStorage.setItem('sym_hint_count', hintCount);
             
-            // Atualiza o botão para a cor cinza (bloqueado)
             updateHintButtonState(); 
         }
     }
@@ -531,7 +555,7 @@
 
         setTimeout(() => {
             overlay.classList.add('hidden');
-        }, 5000); // Dica na tela por 5 segundos
+        }, 5000);
     }
 
     function checkWinCondition() {
@@ -568,10 +592,44 @@
         }
     }
 
+    // --- COMPARTILHAMENTO ---
+    function shareApp() {
+        try {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Symbolum',
+                    text: SHARE_TEXT
+                }).then(() => {
+                    updateMessage("Obrigado por compartilhar! 🦀", "success");
+                    setTimeout(() => {
+                        if (!isGameWon) updateMessage("Escolha uma célula e insira o próximo símbolo.");
+                    }, 2500);
+                }).catch((err) => {
+                    if (err && err.name !== 'AbortError') {
+                        openWhatsApp();
+                    }
+                });
+                return;
+            }
+        } catch (e) {
+            // segue para o fallback
+        }
+        openWhatsApp();
+    }
+
+    function openWhatsApp() {
+        const url = 'https://wa.me/?text=' + encodeURIComponent(SHARE_TEXT);
+        try {
+            window.open(url, '_blank');
+        } catch (e) {
+            window.location.href = url;
+        }
+    }
+
     window.onload = () => {
         setupSymbolPad();
         loadGameState();
-        updateHintButtonState(); // Checa o bloqueio assim que abre o app
+        updateHintButtonState();
     };
 </script>
 </body>
