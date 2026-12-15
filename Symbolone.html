@@ -61,7 +61,6 @@
         .subtitle.error { color: #D32F2F; }
         .subtitle.success { color: #2E7D32; }
 
-        /* A GRADE 9x9 */
         .board-wrapper {
             position: relative;
             width: 100%;
@@ -95,7 +94,6 @@
             background-color: #F9F8F3;
         }
 
-        /* Bordas grossas 3x3 */
         .cell:nth-child(3n) { border-right: 2px solid #2E4A3D; }
         .cell:nth-child(9n) { border-right: none; }
         .cell:nth-child(n+19):nth-child(-n+27) { border-bottom: 2px solid #2E4A3D; }
@@ -105,7 +103,6 @@
         .cell.fixed { background-color: #EFECE0; font-weight: 700; cursor: not-allowed; }
         .cell.selected { background-color: #D3E4DB; }
 
-        /* OVERLAY DE DICAS */
         #hint-overlay {
             position: absolute;
             top: 0; left: 0; width: 100%; height: 100%;
@@ -117,10 +114,7 @@
             pointer-events: none;
         }
 
-        #hint-overlay.hidden {
-            opacity: 0;
-            visibility: hidden;
-        }
+        #hint-overlay.hidden { opacity: 0; visibility: hidden; }
 
         #hint-grid {
             display: grid;
@@ -140,7 +134,6 @@
             text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
         }
 
-        /* CELEBRATION ANIMATION (CHUVA DE SÍMBOLOS) */
         #celebration-layer {
             position: fixed;
             top: 0; left: 0; width: 100vw; height: 100vh;
@@ -162,7 +155,6 @@
             100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
         }
 
-        /* TECLADO */
         .symbol-pad {
             display: grid;
             grid-template-columns: repeat(9, 1fr);
@@ -190,7 +182,6 @@
 
         .symbol-btn:active { background-color: #D1D5D1; }
 
-        /* BOTÕES DE AÇÃO */
         .action-buttons {
             display: flex;
             justify-content: space-between;
@@ -227,7 +218,6 @@
             transform: scale(1);
         }
 
-        /* BOTÃO DE COMPARTILHAR (LINHA SECUNDÁRIA) */
         .share-row {
             display: flex;
             justify-content: center;
@@ -252,11 +242,86 @@
         }
 
         .share-link:active { transform: scale(0.96); background-color: #EFECE0; }
+
+        /* MODAL INTERNO DE COMPARTILHAMENTO (sem abrir página externa) */
+        #share-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        #share-modal.hidden { display: none; }
+
+        .share-box {
+            background: #FFFEFC;
+            border-radius: 18px;
+            padding: 18px;
+            width: 100%;
+            max-width: 340px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+            text-align: center;
+        }
+
+        .share-box h3 {
+            margin: 0 0 10px;
+            color: #2E4A3D;
+            font-size: 16px;
+        }
+
+        .share-text {
+            background: #F4F3EE;
+            border: 1px solid #D1D5D1;
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 12px;
+            color: #444;
+            text-align: left;
+            word-break: break-word;
+            max-height: 130px;
+            overflow-y: auto;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .share-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .share-actions button {
+            flex: 1;
+            border: none;
+            border-radius: 12px;
+            padding: 11px 8px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .btn-copy { background: #2E7D32; color: #fff; }
+        .btn-close-share { background: #E0E0E0; color: #333; }
     </style>
 </head>
 <body>
 
 <div id="celebration-layer"></div>
+
+<!-- Modal interno de compartilhamento -->
+<div id="share-modal" class="hidden">
+    <div class="share-box">
+        <h3>Compartilhar Symbolum</h3>
+        <div class="share-text" id="share-text-preview"></div>
+        <div class="share-actions">
+            <button class="btn-copy" onclick="copyShareText()">📋 Copiar</button>
+            <button class="btn-close-share" onclick="closeShareModal()">Fechar</button>
+        </div>
+    </div>
+</div>
 
 <div class="game-container">
     <h1>SYMBOLUM</h1>
@@ -293,12 +358,10 @@
     let selectedCellIndex = null;
     let isGameWon = false; 
 
-    // --- CONTROLE DE DICAS ---
     let hintCount = parseInt(localStorage.getItem('sym_hint_count')) || 0;
     let hintBlockedUntil = parseInt(localStorage.getItem('sym_hint_blocked_until')) || 0;
     let hintTimerId = null;
 
-    // --- COMPARTILHAMENTO ---
     const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.manguezawer.app';
     const SHARE_TEXT = 'Descobri o Symbolum — o Sudoku sem números. Nunca se repete e agora tem memória e dicas. Desafio você a resolver! Baixe aqui: ' + PLAY_STORE_URL;
 
@@ -379,7 +442,6 @@
         isGameWon = false; 
         document.getElementById('celebration-layer').innerHTML = ''; 
 
-        // Reseta o contador de dicas ao começar um jogo novo
         hintCount = 0;
         localStorage.setItem('sym_hint_count', 0);
         updateHintButtonState();
@@ -496,7 +558,6 @@
         }, 1500);
     }
 
-    // --- LÓGICA DE CONTROLE DE DICAS ---
     function updateHintButtonState() {
         const btn = document.getElementById('btn-dicas');
         const timeLeft = hintBlockedUntil - Date.now();
@@ -592,37 +653,69 @@
         }
     }
 
-    // --- COMPARTILHAMENTO ---
+    // --- COMPARTILHAMENTO (sem abrir página do WhatsApp no WebView) ---
     function shareApp() {
-        try {
-            if (navigator.share) {
-                navigator.share({
-                    title: 'Symbolum',
-                    text: SHARE_TEXT
-                }).then(() => {
-                    updateMessage("Obrigado por compartilhar! 🦀", "success");
-                    setTimeout(() => {
-                        if (!isGameWon) updateMessage("Escolha uma célula e insira o próximo símbolo.");
-                    }, 2500);
-                }).catch((err) => {
-                    if (err && err.name !== 'AbortError') {
-                        openWhatsApp();
-                    }
-                });
-                return;
-            }
-        } catch (e) {
-            // segue para o fallback
+        if (navigator.share) {
+            navigator.share({
+                title: 'Symbolum',
+                text: SHARE_TEXT
+            }).then(() => {
+                updateMessage("Obrigado por compartilhar! 🦀", "success");
+                setTimeout(() => {
+                    if (!isGameWon) updateMessage("Escolha uma célula e insira o próximo símbolo.");
+                }, 2500);
+            }).catch((err) => {
+                if (err && err.name === 'AbortError') return; // usuário cancelou
+                openShareModal();
+            });
+            return;
         }
-        openWhatsApp();
+        openShareModal();
     }
 
-    function openWhatsApp() {
-        const url = 'https://wa.me/?text=' + encodeURIComponent(SHARE_TEXT);
+    function openShareModal() {
+        const modal = document.getElementById('share-modal');
+        const preview = document.getElementById('share-text-preview');
+        preview.innerText = SHARE_TEXT;
+        modal.classList.remove('hidden');
+    }
+
+    function closeShareModal() {
+        document.getElementById('share-modal').classList.add('hidden');
+    }
+
+    function copyShareText() {
+        const text = SHARE_TEXT;
+        const finish = (ok) => {
+            const preview = document.getElementById('share-text-preview');
+            if (ok) {
+                preview.innerText = "✅ Mensagem copiada!\n\nAbra o WhatsApp, escolha um amigo ou grupo e cole (segure para colar).";
+                updateMessage("Mensagem copiada! Cole no WhatsApp.", "success");
+            } else {
+                updateMessage("Não foi possível copiar. Selecione o texto manualmente.", "error");
+            }
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => finish(true)).catch(() => fallbackCopy(text, finish));
+        } else {
+            fallbackCopy(text, finish);
+        }
+    }
+
+    function fallbackCopy(text, callback) {
         try {
-            window.open(url, '_blank');
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            callback(ok);
         } catch (e) {
-            window.location.href = url;
+            callback(false);
         }
     }
 
