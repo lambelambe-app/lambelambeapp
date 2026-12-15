@@ -6,13 +6,13 @@
     <title>Symbolum</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
-        
-        * { 
-            box-sizing: border-box; 
-            user-select: none; 
-            -webkit-tap-highlight-color: transparent; 
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
-        
+
         body {
             background-color: #F9F9F7;
             font-family: 'Inter', sans-serif;
@@ -21,7 +21,7 @@
             align-items: flex-start;
             min-height: 100vh;
             margin: 0;
-            padding: 15px 10px 100px 10px;
+            padding: 15px 10px 100px 10px; /* espaço inferior para o banner do AdMob */
         }
 
         .game-container {
@@ -50,7 +50,7 @@
             font-weight: 600;
             color: #666;
             margin-bottom: 15px;
-            min-height: 36px; 
+            min-height: 36px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -61,6 +61,7 @@
         .subtitle.error { color: #D32F2F; }
         .subtitle.success { color: #2E7D32; }
 
+        /* GRADE 9x9 */
         .board-wrapper {
             position: relative;
             width: 100%;
@@ -103,6 +104,7 @@
         .cell.fixed { background-color: #EFECE0; font-weight: 700; cursor: not-allowed; }
         .cell.selected { background-color: #D3E4DB; }
 
+        /* OVERLAY DE DICAS */
         #hint-overlay {
             position: absolute;
             top: 0; left: 0; width: 100%; height: 100%;
@@ -134,6 +136,7 @@
             text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
         }
 
+        /* CHUVA DE SÍMBOLOS (VITÓRIA) */
         #celebration-layer {
             position: fixed;
             top: 0; left: 0; width: 100vw; height: 100vh;
@@ -155,6 +158,7 @@
             100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
         }
 
+        /* TECLADO DE SÍMBOLOS */
         .symbol-pad {
             display: grid;
             grid-template-columns: repeat(9, 1fr);
@@ -182,6 +186,7 @@
 
         .symbol-btn:active { background-color: #D1D5D1; }
 
+        /* BOTÕES DE AÇÃO */
         .action-buttons {
             display: flex;
             justify-content: space-between;
@@ -207,7 +212,7 @@
         .btn-limpar { background-color: #8B5A2B; color: white; }
         .btn-dicas { background-color: #4CAF50; color: white; }
         .btn-novo { background-color: #2E7D32; color: white; }
-        
+
         .btn:active { transform: scale(0.96); }
 
         .btn-dicas.blocked {
@@ -218,10 +223,11 @@
             transform: scale(1);
         }
 
+        /* COMPARTILHAR */
         .share-row {
             display: flex;
             justify-content: center;
-            margin-top: 12px;
+            margin-top: 10px;
             width: 100%;
         }
 
@@ -229,8 +235,8 @@
             background: none;
             border: 1px solid #D1D5D1;
             border-radius: 20px;
-            padding: 8px 16px;
-            font-size: 12px;
+            padding: 7px 14px;
+            font-size: 11px;
             font-weight: 600;
             color: #2E4A3D;
             cursor: pointer;
@@ -242,91 +248,16 @@
         }
 
         .share-link:active { transform: scale(0.96); background-color: #EFECE0; }
-
-        /* MODAL INTERNO DE COMPARTILHAMENTO (sem abrir página externa) */
-        #share-modal {
-            position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.55);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-            padding: 20px;
-        }
-
-        #share-modal.hidden { display: none; }
-
-        .share-box {
-            background: #FFFEFC;
-            border-radius: 18px;
-            padding: 18px;
-            width: 100%;
-            max-width: 340px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
-            text-align: center;
-        }
-
-        .share-box h3 {
-            margin: 0 0 10px;
-            color: #2E4A3D;
-            font-size: 16px;
-        }
-
-        .share-text {
-            background: #F4F3EE;
-            border: 1px solid #D1D5D1;
-            border-radius: 10px;
-            padding: 10px;
-            font-size: 12px;
-            color: #444;
-            text-align: left;
-            word-break: break-word;
-            max-height: 130px;
-            overflow-y: auto;
-            margin-bottom: 12px;
-            line-height: 1.4;
-        }
-
-        .share-actions {
-            display: flex;
-            gap: 8px;
-        }
-
-        .share-actions button {
-            flex: 1;
-            border: none;
-            border-radius: 12px;
-            padding: 11px 8px;
-            font-weight: 700;
-            font-size: 13px;
-            cursor: pointer;
-        }
-
-        .btn-copy { background: #2E7D32; color: #fff; }
-        .btn-close-share { background: #E0E0E0; color: #333; }
     </style>
 </head>
 <body>
 
 <div id="celebration-layer"></div>
 
-<!-- Modal interno de compartilhamento -->
-<div id="share-modal" class="hidden">
-    <div class="share-box">
-        <h3>Compartilhar Symbolum</h3>
-        <div class="share-text" id="share-text-preview"></div>
-        <div class="share-actions">
-            <button class="btn-copy" onclick="copyShareText()">📋 Copiar</button>
-            <button class="btn-close-share" onclick="closeShareModal()">Fechar</button>
-        </div>
-    </div>
-</div>
-
 <div class="game-container">
     <h1>SYMBOLUM</h1>
-    
-    <div class="subtitle" id="subtitle-msg">🎲 Novo desafio! Escolha uma célula e clique em um botão de símbolo.</div>
+
+    <div class="subtitle" id="subtitle-msg">Novo desafio! Escolha uma célula e clique em um botão de símbolo.</div>
 
     <div class="board-wrapper">
         <div id="board"></div>
@@ -338,64 +269,75 @@
     <div class="symbol-pad" id="symbol-pad"></div>
 
     <div class="action-buttons">
-        <button class="btn btn-limpar" onclick="clearBoard()">🗑️ LIMPAR</button>
-        <button class="btn btn-dicas" id="btn-dicas" onclick="requestHint()">💡 DICAS</button>
-        <button class="btn btn-novo" onclick="startNewGame()">🔄 NOVO</button>
+        <button class="btn btn-limpar" onclick="clearBoard()">LIMPAR</button>
+        <button class="btn btn-dicas" id="btn-dicas" onclick="requestHint()">DICAS</button>
+        <button class="btn btn-novo" onclick="startNewGame()">NOVO</button>
     </div>
 
     <div class="share-row">
-        <button class="share-link" onclick="shareApp()" aria-label="Compartilhar com um amigo">📤 Compartilhar com um amigo</button>
+        <button class="share-link" onclick="shareApp()">Compartilhar com um amigo</button>
     </div>
 </div>
 
 <script>
     const SYMBOLS = ['@', '#', '$', '%', '&', '?', '*', '+', '~'];
     const BOARD_SIZE = 81;
-    
+
+    const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.manguezawer.app';
+    const SHARE_TEXT = 'Descobri o Symbolum — o Sudoku sem números. Nunca se repete e agora tem memória e dicas. Desafie-se: ' + PLAY_STORE_URL;
+
     let currentBoard = [];
     let solutionBoard = [];
     let initialBoard = [];
     let selectedCellIndex = null;
-    let isGameWon = false; 
+    let isGameWon = false;
 
     let hintCount = parseInt(localStorage.getItem('sym_hint_count')) || 0;
     let hintBlockedUntil = parseInt(localStorage.getItem('sym_hint_blocked_until')) || 0;
     let hintTimerId = null;
 
-    const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.manguezawer.app';
-    const SHARE_TEXT = 'Descobri o Symbolum — o Sudoku sem números. Nunca se repete e agora tem memória e dicas. Desafio você a resolver! Baixe aqui: ' + PLAY_STORE_URL;
-
+    // ================= MENSAGENS =================
     function updateMessage(text, type = 'default') {
         const msgEl = document.getElementById('subtitle-msg');
+        if (!msgEl) return;
         msgEl.innerText = text;
         msgEl.classList.remove('error', 'success');
         if (type === 'error') msgEl.classList.add('error');
         if (type === 'success') msgEl.classList.add('success');
     }
 
+    // ================= SALVAMENTO =================
     function saveGameState() {
-        localStorage.setItem('sym_current', JSON.stringify(currentBoard));
-        localStorage.setItem('sym_solution', JSON.stringify(solutionBoard));
-        localStorage.setItem('sym_initial', JSON.stringify(initialBoard));
+        try {
+            localStorage.setItem('sym_current', JSON.stringify(currentBoard));
+            localStorage.setItem('sym_solution', JSON.stringify(solutionBoard));
+            localStorage.setItem('sym_initial', JSON.stringify(initialBoard));
+        } catch (e) {}
     }
 
     function loadGameState() {
-        const savedCurrent = localStorage.getItem('sym_current');
-        const savedSolution = localStorage.getItem('sym_solution');
-        const savedInitial = localStorage.getItem('sym_initial');
+        try {
+            const savedCurrent = localStorage.getItem('sym_current');
+            const savedSolution = localStorage.getItem('sym_solution');
+            const savedInitial = localStorage.getItem('sym_initial');
 
-        if (savedCurrent && savedSolution && savedInitial) {
-            currentBoard = JSON.parse(savedCurrent);
-            solutionBoard = JSON.parse(savedSolution);
-            initialBoard = JSON.parse(savedInitial);
-            renderBoard();
-            updateMessage("💾 Jogo restaurado! Continue de onde parou.");
-            checkWinCondition(); 
-        } else {
-            startNewGame();
-        }
+            if (savedCurrent && savedSolution && savedInitial) {
+                currentBoard = JSON.parse(savedCurrent);
+                solutionBoard = JSON.parse(savedSolution);
+                initialBoard = JSON.parse(savedInitial);
+
+                if (Array.isArray(currentBoard) && currentBoard.length === BOARD_SIZE) {
+                    renderBoard();
+                    updateMessage('Jogo restaurado! Continue de onde parou.');
+                    checkWinCondition();
+                    return;
+                }
+            }
+        } catch (e) {}
+        startNewGame();
     }
 
+    // ================= GERAÇÃO =================
     function generateFullBoard() {
         let board = Array(BOARD_SIZE).fill(0);
         solveBoard(board);
@@ -404,7 +346,7 @@
 
     function solveBoard(board) {
         let emptyIndex = board.indexOf(0);
-        if (emptyIndex === -1) return true; 
+        if (emptyIndex === -1) return true;
 
         let numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
 
@@ -412,7 +354,7 @@
             if (isValid(board, emptyIndex, num)) {
                 board[emptyIndex] = num;
                 if (solveBoard(board)) return true;
-                board[emptyIndex] = 0; 
+                board[emptyIndex] = 0;
             }
         }
         return false;
@@ -421,12 +363,12 @@
     function isValid(board, index, num) {
         let row = Math.floor(index / 9);
         let col = index % 9;
-        
+
         for (let i = 0; i < 9; i++) {
             if (board[row * 9 + i] === num && row * 9 + i !== index) return false;
             if (board[i * 9 + col] === num && i * 9 + col !== index) return false;
         }
-        
+
         let boxRow = Math.floor(row / 3) * 3;
         let boxCol = Math.floor(col / 3) * 3;
         for (let i = 0; i < 3; i++) {
@@ -438,9 +380,11 @@
         return true;
     }
 
+    // ================= NOVO JOGO =================
     function startNewGame() {
-        isGameWon = false; 
-        document.getElementById('celebration-layer').innerHTML = ''; 
+        isGameWon = false;
+        const layer = document.getElementById('celebration-layer');
+        if (layer) layer.innerHTML = '';
 
         hintCount = 0;
         localStorage.setItem('sym_hint_count', 0);
@@ -452,32 +396,33 @@
         initialBoard = Array(BOARD_SIZE).fill(false);
 
         let cellsToRemove = 46;
-        let indices = Array.from({length: 81}, (_, i) => i).sort(() => Math.random() - 0.5);
+        let indices = Array.from({ length: 81 }, (_, i) => i).sort(() => Math.random() - 0.5);
 
         for (let i = 0; i < cellsToRemove; i++) {
-            let idx = indices[i];
-            currentBoard[idx] = 0;
+            currentBoard[indices[i]] = 0;
         }
-        
+
         for (let i = 0; i < 81; i++) {
             if (currentBoard[i] !== 0) initialBoard[i] = true;
         }
 
         selectedCellIndex = null;
-        updateMessage("Novo desafio! Escolha uma célula e clique em um botão de símbolo.");
+        updateMessage('Novo desafio! Escolha uma célula e clique em um botão de símbolo.');
         renderBoard();
         saveGameState();
     }
 
+    // ================= RENDERIZAÇÃO =================
     function renderBoard() {
         const boardDiv = document.getElementById('board');
+        if (!boardDiv) return;
         boardDiv.innerHTML = '';
 
         for (let i = 0; i < 81; i++) {
             const cell = document.createElement('div');
             cell.className = 'cell';
             if (initialBoard[i]) cell.classList.add('fixed');
-            
+
             if (currentBoard[i] !== 0) {
                 cell.innerText = SYMBOLS[currentBoard[i] - 1];
             }
@@ -493,14 +438,19 @@
         allCells.forEach(c => c.classList.remove('selected'));
         selectedCellIndex = index;
         element.classList.add('selected');
-        
-        if (document.getElementById('subtitle-msg').innerText.includes("Novo desafio")) {
-            updateMessage("Agora escolha um símbolo abaixo.");
+
+        const msg = document.getElementById('subtitle-msg');
+        if (msg && msg.innerText.includes('Novo desafio')) {
+            updateMessage('Agora escolha um símbolo abaixo.');
         }
     }
 
+    // ================= TECLADO =================
     function setupSymbolPad() {
         const pad = document.getElementById('symbol-pad');
+        if (!pad) return;
+        pad.innerHTML = '';
+
         SYMBOLS.forEach((sym, i) => {
             const btn = document.createElement('button');
             btn.className = 'symbol-btn';
@@ -510,61 +460,67 @@
         });
     }
 
+    // ================= JOGADA =================
     function placeSymbol(num) {
-        if (selectedCellIndex === null || isGameWon) return; 
-        
+        if (selectedCellIndex === null || isGameWon) return;
+
         const cell = document.getElementById('board').children[selectedCellIndex];
         const isMoveValid = isValid(currentBoard, selectedCellIndex, num);
 
         currentBoard[selectedCellIndex] = num;
         cell.innerText = SYMBOLS[num - 1];
-        
+
         if (!isMoveValid) {
-            updateMessage("Esse já foi inserido na grade. Observe.", "error");
+            updateMessage('Esse já foi inserido na grade. Observe.', 'error');
             setTimeout(() => {
-                if(document.getElementById('subtitle-msg').innerText.includes("Esse já foi")) {
-                    updateMessage("Escolha uma célula e insira o próximo símbolo.");
+                const msg = document.getElementById('subtitle-msg');
+                if (msg && msg.innerText.includes('Esse já foi')) {
+                    updateMessage('Escolha uma célula e insira o próximo símbolo.');
                 }
             }, 2500);
         } else {
-            updateMessage("Boa jogada! Continue.", "success");
+            updateMessage('Boa jogada! Continue.', 'success');
             setTimeout(() => {
-                if(document.getElementById('subtitle-msg').innerText.includes("Boa jogada") && !isGameWon) {
-                    updateMessage("Escolha uma célula e insira o próximo símbolo.");
+                const msg = document.getElementById('subtitle-msg');
+                if (msg && msg.innerText.includes('Boa jogada') && !isGameWon) {
+                    updateMessage('Escolha uma célula e insira o próximo símbolo.');
                 }
             }, 1500);
         }
-        
-        saveGameState(); 
+
+        saveGameState();
         checkWinCondition();
     }
 
+    // ================= LIMPAR CÉLULA =================
     function clearBoard() {
         if (selectedCellIndex === null || isGameWon) return;
 
         if (initialBoard[selectedCellIndex]) {
-            updateMessage("Não é possível limpar uma célula fixa.", "error");
+            updateMessage('Não é possível limpar uma célula fixa.', 'error');
             return;
         }
 
         currentBoard[selectedCellIndex] = 0;
         const cell = document.getElementById('board').children[selectedCellIndex];
         cell.innerText = '';
-        
+
         saveGameState();
-        updateMessage("Célula limpa!", "success");
+        updateMessage('Célula limpa!', 'success');
         setTimeout(() => {
-            if(!isGameWon) updateMessage("Escolha uma célula e insira o próximo símbolo.");
+            if (!isGameWon) updateMessage('Escolha uma célula e insira o próximo símbolo.');
         }, 1500);
     }
 
+    // ================= DICAS =================
     function updateHintButtonState() {
         const btn = document.getElementById('btn-dicas');
+        if (!btn) return;
         const timeLeft = hintBlockedUntil - Date.now();
 
         if (timeLeft > 0) {
             btn.classList.add('blocked');
-            if(hintTimerId) clearTimeout(hintTimerId);
+            if (hintTimerId) clearTimeout(hintTimerId);
             hintTimerId = setTimeout(updateHintButtonState, timeLeft);
         } else {
             btn.classList.remove('blocked');
@@ -573,7 +529,6 @@
 
     function requestHint() {
         if (isGameWon) return;
-        
         if (Date.now() < hintBlockedUntil) return;
 
         if (hintBlockedUntil > 0 && Date.now() >= hintBlockedUntil) {
@@ -589,16 +544,16 @@
         if (hintCount >= 5) {
             hintBlockedUntil = Date.now() + (3 * 60 * 1000);
             localStorage.setItem('sym_hint_blocked_until', hintBlockedUntil);
-            hintCount = 0; 
+            hintCount = 0;
             localStorage.setItem('sym_hint_count', hintCount);
-            
-            updateHintButtonState(); 
+            updateHintButtonState();
         }
     }
 
     function showHintOverlay() {
         const overlay = document.getElementById('hint-overlay');
         const hintGrid = document.getElementById('hint-grid');
+        if (!overlay || !hintGrid) return;
         hintGrid.innerHTML = '';
 
         for (let i = 0; i < 81; i++) {
@@ -608,27 +563,22 @@
             if (currentBoard[i] === 0 || currentBoard[i] !== solutionBoard[i]) {
                 hintCell.innerText = SYMBOLS[solutionBoard[i] - 1];
             }
-            
             hintGrid.appendChild(hintCell);
         }
 
         overlay.classList.remove('hidden');
-
-        setTimeout(() => {
-            overlay.classList.add('hidden');
-        }, 5000);
+        setTimeout(() => overlay.classList.add('hidden'), 5000);
     }
 
+    // ================= VITÓRIA =================
     function checkWinCondition() {
         for (let i = 0; i < 81; i++) {
-            if (currentBoard[i] !== solutionBoard[i]) {
-                return false; 
-            }
+            if (currentBoard[i] !== solutionBoard[i]) return false;
         }
-        
+
         if (!isGameWon) {
             isGameWon = true;
-            updateMessage("🎉 Parabéns! Você resolveu o desafio!", "success");
+            updateMessage('Parabéns! Você resolveu o desafio!', 'success');
             triggerSymbolRain();
         }
         return true;
@@ -636,89 +586,43 @@
 
     function triggerSymbolRain() {
         const layer = document.getElementById('celebration-layer');
-        layer.innerHTML = ''; 
+        if (!layer) return;
+        layer.innerHTML = '';
         const colors = ['#FFD700', '#4CAF50', '#2196F3', '#F44336', '#9C27B0', '#FF9800'];
-        
+
         for (let i = 0; i < 60; i++) {
             const span = document.createElement('span');
             span.className = 'falling-symbol';
-            
             span.innerText = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
             span.style.left = Math.random() * 100 + '%';
             span.style.color = colors[Math.floor(Math.random() * colors.length)];
-            span.style.animationDuration = (Math.random() * 2 + 1.5) + 's'; 
-            span.style.animationDelay = (Math.random() * 1) + 's'; 
-            
+            span.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+            span.style.animationDelay = (Math.random() * 1) + 's';
             layer.appendChild(span);
         }
     }
 
-    // --- COMPARTILHAMENTO (sem abrir página do WhatsApp no WebView) ---
+    // ================= COMPARTILHAMENTO =================
     function shareApp() {
+        // 1) Menu nativo do Android (melhor experiência, abre WhatsApp direto)
         if (navigator.share) {
             navigator.share({
                 title: 'Symbolum',
                 text: SHARE_TEXT
             }).then(() => {
-                updateMessage("Obrigado por compartilhar! 🦀", "success");
-                setTimeout(() => {
-                    if (!isGameWon) updateMessage("Escolha uma célula e insira o próximo símbolo.");
-                }, 2500);
-            }).catch((err) => {
-                if (err && err.name === 'AbortError') return; // usuário cancelou
-                openShareModal();
+                updateMessage('Obrigado por compartilhar!', 'success');
+            }).catch(() => {
+                // usuário cancelou; silencioso
             });
             return;
         }
-        openShareModal();
+
+        // 2) Fallback direto pelo esquema do WhatsApp (abre o app, sem página de navegador)
+        const whatsappUrl = 'whatsapp://send?text=' + encodeURIComponent(SHARE_TEXT);
+        window.location.href = whatsappUrl;
     }
 
-    function openShareModal() {
-        const modal = document.getElementById('share-modal');
-        const preview = document.getElementById('share-text-preview');
-        preview.innerText = SHARE_TEXT;
-        modal.classList.remove('hidden');
-    }
-
-    function closeShareModal() {
-        document.getElementById('share-modal').classList.add('hidden');
-    }
-
-    function copyShareText() {
-        const text = SHARE_TEXT;
-        const finish = (ok) => {
-            const preview = document.getElementById('share-text-preview');
-            if (ok) {
-                preview.innerText = "✅ Mensagem copiada!\n\nAbra o WhatsApp, escolha um amigo ou grupo e cole (segure para colar).";
-                updateMessage("Mensagem copiada! Cole no WhatsApp.", "success");
-            } else {
-                updateMessage("Não foi possível copiar. Selecione o texto manualmente.", "error");
-            }
-        };
-
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(() => finish(true)).catch(() => fallbackCopy(text, finish));
-        } else {
-            fallbackCopy(text, finish);
-        }
-    }
-
-    function fallbackCopy(text, callback) {
-        try {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.left = '-9999px';
-            document.body.appendChild(ta);
-            ta.select();
-            const ok = document.execCommand('copy');
-            document.body.removeChild(ta);
-            callback(ok);
-        } catch (e) {
-            callback(false);
-        }
-    }
-
+    // ================= BOOT =================
     window.onload = () => {
         setupSymbolPad();
         loadGameState();
