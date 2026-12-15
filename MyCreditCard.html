@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>MyCreditCard</title>
+<link id="manifest" rel="manifest">
+<style>
+:root{
+  --primary:#2563eb;--primary-dark:#1e40af;--bg:#f1f5f9;--card:#fff;
+  --text:#0f172a;--muted:#64748b;--border:#e2e8f0;--danger:#dc2626;
+  --success:#16a34a;--radius:12px;--shadow:0 1px 3px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg);color:var(--text);font-size:15px;line-height:1.4}
+body{padding-bottom:20px}
+
+header{background:var(--primary);color:#fff;padding:14px 16px;display:flex;
+  align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;
+  box-shadow:0 2px 8px rgba(0,0,0,.15)}
+header h1{margin:0;font-size:1.1rem;font-weight:700;letter-spacing:.3px}
+#installBtn{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);
+  padding:6px 12px;border-radius:20px;font-size:.8rem;cursor:pointer;font-weight:600}
+#installBtn:active{background:rgba(255,255,255,.3)}
+
+nav.tabs{display:flex;background:var(--card);border-bottom:1px solid var(--border);
+  position:sticky;top:52px;z-index:9}
+nav.tabs button{flex:1;background:none;border:none;padding:12px 4px;font-size:.85rem;
+  color:var(--muted);cursor:pointer;font-weight:500;border-bottom:3px solid transparent;
+  transition:all .15s}
+nav.tabs button.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:700}
+
+main{padding:14px;max-width:640px;margin:0 auto}
+.tab{display:none}
+.tab.active{display:block;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.card{background:var(--card);border-radius:var(--radius);padding:16px;
+  box-shadow:var(--shadow);margin-bottom:12px}
+
+.field{margin-bottom:14px}
+.field label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);
+  margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+.field input,.field select,.field textarea{
+  width:100%;padding:11px 12px;border:1.5px solid var(--border);border-radius:10px;
+  font-size:1rem;font-family:inherit;background:#fff;color:var(--text);
+  transition:border-color .15s;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary)}
+.field textarea{resize:vertical;min-height:60px}
+
+.photo-area{margin-bottom:14px}
+.photo-preview{position:relative;border:2px dashed var(--border);border-radius:10px;
+  min-height:120px;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;background:#f8fafc;transition:border-color .15s}
+.photo-preview.has-photo{border-style:solid;border-color:var(--primary)}
+.photo-preview img{max-width:100%;max-height:220px;display:block;border-radius:8px}
+.capture-btn{background:none;border:none;color:var(--primary);font-size:.95rem;
+  font-weight:600;cursor:pointer;padding:20px;display:flex;flex-direction:column;
+  align-items:center;gap:6px;width:100%}
+.capture-btn svg{width:32px;height:32px}
+.link-btn{background:none;border:none;color:var(--danger);font-size:.8rem;
+  cursor:pointer;padding:6px 0;margin-top:4px;text-decoration:underline}
+
+.actions{display:flex;gap:10px;margin-top:8px}
+.actions button{flex:1;padding:13px;border:none;border-radius:10px;font-size:1rem;
+  font-weight:700;cursor:pointer;font-family:inherit;transition:opacity .15s}
+.actions button:active{opacity:.7}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-secondary{background:var(--border);color:var(--text)}
+.btn-danger{background:var(--danger);color:#fff}
+
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.filters .field{margin:0}
+.filters .full{grid-column:1/-1}
+
+.summary-bar{background:var(--primary);color:#fff;border-radius:var(--radius);
+  padding:14px;margin-bottom:12px;display:flex;justify-content:space-between;
+  align-items:center}
+.summary-bar .label{font-size:.75rem;opacity:.85;text-transform:uppercase;letter-spacing:.5px}
+.summary-bar .value{font-size:1.3rem;font-weight:800}
+
+.expense-card{background:var(--card);border-radius:var(--radius);margin-bottom:10px;
+  box-shadow:var(--shadow);overflow:hidden}
+.card-header{display:flex;align-items:center;gap:12px;padding:12px;cursor:pointer;
+  transition:background .15s}
+.card-header:active{background:#f8fafc}
+.card-thumb{width:48px;height:48px;border-radius:8px;background:#eef2ff;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:1.4rem}
+.card-thumb img{width:100%;height:100%;object-fit:cover}
+.card-info{flex:1;min-width:0}
+.card-title{font-weight:700;font-size:.95rem;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.card-date{font-size:.78rem;color:var(--muted);margin-top:2px}
+.card-value{font-weight:800;color:var(--primary);font-size:1rem;flex-shrink:0}
+.card-details{padding:0 12px 12px;border-top:1px solid var(--border);
+  display:none;animation:slideDown .2s ease}
+.card-details.open{display:block}
+@keyframes slideDown{from{opacity:0;max-height:0}to{opacity:1;max-height:1000px}}
+.card-details p{margin:10px 0;font-size:.9rem;color:var(--muted)}
+.card-details img{width:100%;border-radius:8px;margin:8px 0}
+.card-actions{display:flex;gap:8px;margin-top:10px}
+.card-actions button{flex:1;padding:9px;border:none;border-radius:8px;font-size:.85rem;
+  font-weight:600;cursor:pointer;font-family:inherit}
+.edit-btn{background:#eef2ff;color:var(--primary)}
+.delete-btn{background:#fee2e2;color:var(--danger)}
+
+table.summary-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:8px}
+table.summary-table th{text-align:left;padding:8px 6px;border-bottom:2px solid var(--border);
+  font-size:.75rem;text-transform:uppercase;color:var(--muted);letter-spacing:.4px}
+table.summary-table td{padding:8px 6px;border-bottom:1px solid var(--border)}
+table.summary-table td:last-child,table.summary-table th:last-child{text-align:right}
+table.summary-table tr:last-child td{border-bottom:none;font-weight:700}
+
+.empty-state{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty-state .icon{font-size:3rem;margin-bottom:10px;opacity:.5}
+.empty-state p{margin:4px 0}
+
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(100px);
+  background:#0f172a;color:#fff;padding:12px 20px;border-radius:24px;font-size:.9rem;
+  font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.2);transition:transform .3s ease;
+  z-index:100;pointer-events:none;max-width:90%}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#toast.error{background:var(--danger)}
+#toast.success{background:var(--success)}
+
+.share-hint{font-size:.78rem;color:var(--muted);margin-top:8px;text-align:center}
+.btn-group{display:flex;flex-direction:column;gap:8px}
+.btn-group button{padding:13px;border:none;border-radius:10px;font-size:.95rem;
+  font-weight:600;cursor:pointer;font-family:inherit;display:flex;align-items:center;
+  justify-content:center;gap:8px}
+.btn-export{background:var(--success);color:#fff}
+.btn-share{background:#eef2ff;color:var(--primary)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💳 MyCreditCard</h1>
+  <button id="installBtn" hidden>Instalar</button>
+</header>
+
+<nav class="tabs">
+  <button data-tab="new" class="active">➕ Novo</button>
+  <button data-tab="list">📋 Gastos</button>
+  <button data-tab="summary">📊 Resumo</button>
+</nav>
+
+<main>
+
+  <!-- NOVO GASTO -->
+  <section id="tab-new" class="tab active">
+    <form id="expenseForm" class="card">
+      <input type="hidden" id="editId">
+      <div class="photo-area">
+        <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
+        <div id="photoPreview" class="photo-preview">
+          <button type="button" id="captureBtn" class="capture-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <span>Tirar foto do recibo</span>
+          </button>
+        </div>
+        <button type="button" id="removePhotoBtn" class="link-btn" hidden>Remover foto</button>
+      </div>
+
+      <div class="field">
+        <label>Valor (R$)</label>
+        <input type="text" id="value" inputmode="decimal" placeholder="0,00" required>
+      </div>
+
+      <div class="field">
+        <label>Data</label>
+        <input type="date" id="date" required>
+      </div>
+
+      <div class="field">
+        <label>Projeto / Cliente</label>
+        <input type="text" id="project" list="projectList" placeholder="Ex: Hospital X, Pessoal" required>
+        <datalist id="projectList"></datalist>
+      </div>
+
+      <div class="field">
+        <label>Categoria</label>
+        <select id="category">
+          <option value="">Selecione...</option>
+          <option>Alimentação</option>
+          <option>Transporte</option>
+          <option>Hospedagem</option>
+          <option>Combustível</option>
+          <option>Estacionamento</option>
+          <option>Material</option>
+          <option>Outros</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Observações</label>
+        <textarea id="notes" rows="2" placeholder="Ex: Almoço com cliente"></textarea>
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="saveBtn" class="btn-primary">💾 Salvar</button>
+        <button type="button" id="cancelEdit" class="btn-secondary" hidden>Cancelar</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- LISTA DE GASTOS -->
+  <section id="tab-list" class="tab">
+    <div class="filters card">
+      <div class="field">
+        <label>De</label>
+        <input type="date" id="filterFrom">
+      </div>
+      <div class="field">
+        <label>Até</label>
+        <input type="date" id="filterTo">
+      </div>
+      <div class="field full">
+        <label>Projeto</label>
+        <input type="text" id="filterProject" list="projectList" placeholder="Todos">
+      </div>
+    </div>
+    <div class="summary-bar">
+      <div>
+        <div class="label">Total do filtro</div>
+        <div class="value" id="filterTotal">R$ 0,00</div>
+      </div>
+      <div style="text-align:right">
+        <div class="label">Lançamentos</div>
+        <div class="value" id="filterCount">0</div>
+      </div>
+    </div>
+    <div id="expenseList"></div>
+  </section>
+
+  <!-- RESUMO / EXPORTAR -->
+  <section id="tab-summary" class="tab">
+    <div class="card">
+      <div class="filters">
+        <div class="field">
+          <label>De</label>
+          <input type="date" id="summaryFrom">
+        </div>
+        <div class="field">
+          <label>Até</label>
+          <input type="date" id="summaryTo">
+        </div>
+      </div>
+    </div>
+
+    <div class="summary-bar">
+      <div>
+        <div class="label">Total do período</div>
+        <div class="value" id="summaryTotal">R$ 0,00</div>
+      </div>
+      <div style="text-align:right">
+        <div class="label">Lançamentos</div>
+        <div class="value" id="summaryCount">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label style="font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px">Por Projeto</label>
+      <table class="summary-table" id="byProjectTable"></table>
+    </div>
+
+    <div class="card">
+      <label style="font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px">Por Categoria</label>
+      <table class="summary-table" id="byCategoryTable"></table>
+    </div>
+
+    <div class="card btn-group">
+      <button class="btn-export" id="exportFilteredBtn">📥 Exportar CSV (filtro atual)</button>
+      <button class="btn-share" id="shareBtn">📧 Compartilhar / Enviar por e-mail</button>
+      <button class="btn-secondary" id="exportAllBtn" style="padding:13px;border:none;border-radius:10px;font-size:.95rem;font-weight:600;cursor:pointer;font-family:inherit">📥 Exportar CSV (todos os gastos)</button>
+    </div>
+    <p class="share-hint">O CSV abre no Excel, Numbers ou Google Sheets.</p>
+  </section>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   MyCreditCard - PWA offline-first
+   Armazenamento: IndexedDB (fotos como Blob)
+   ========================================================= */
+
+const DB_NAME = 'mycreditcard';
+const DB_VERSION = 1;
+const STORE = 'expenses';
+
+/* ---------- IndexedDB helpers ---------- */
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE)) {
+        const s = db.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+        s.createIndex('date', 'date', { unique: false });
+        s.createIndex('project', 'project', { unique: false });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function dbAdd(expense) {
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const r = tx.objectStore(STORE).add(expense);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+async function dbPut(expense) {
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const r = tx.objectStore(STORE).put(expense);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+async function dbGetAll() {
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const r = tx.objectStore(STORE).getAll();
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+async function dbGet(id) {
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const r = tx.objectStore(STORE).get(id);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+async function dbDelete(id) {
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const r = tx.objectStore(STORE).delete(id);
+    r.onsuccess = () => res();
+    r.onerror = () => rej(r.error);
+  });
+}
+
+/* ---------- Utilidades ---------- */
+function formatCurrency(v) {
+  return (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function formatDate(iso) {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function parseValue(str) {
+  if (!str) return 0;
+  str = String(str).trim();
+  if (str.includes(',')) {
+    return parseFloat(str.replace(/\./g, '').replace(',', '.')) || 0;
+  }
+  return parseFloat(str) || 0;
+}
+
+function todayISO() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function monthRange() {
+  const now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth(), 1);
+  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  return {
+    from: first.toISOString().slice(0, 10),
+    to: last.toISOString().slice(0, 10)
+  };
+}
+
+async function compressImage(file, maxW = 1200, quality = 0.75) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        canvas.toBlob(b => resolve(b), 'image/jpeg', quality);
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function toast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.className = ''; }, 2600);
+}
+
+/* ---------- Estado do app ---------- */
+let pendingPhoto = null;      // Blob da foto em edição/criação
+let editingId = null;         // ID do gasto em edição
+let allExpenses = [];         // cache local
+const objectUrls = new Map(); // gerenciamento de URLs de blob
+
+/* ---------- Navegação por abas ---------- */
+document.querySelectorAll('nav.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'list') renderList();
+    if (btn.dataset.tab === 'summary') renderSummary();
+  });
+});
+
+/* ---------- Captura de foto ---------- */
+const photoInput = document.getElementById('photoInput');
+const photoPreview = document.getElementById('photoPreview');
+const captureBtn = document.getElementById('captureBtn');
+const removePhotoBtn = document.getElementById('removePhotoBtn');
+
+captureBtn.addEventListener('click', () => photoInput.click());
+
+photoInput.addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const blob = await compressImage(file);
+    pendingPhoto = blob;
+    showPhotoPreview(blob);
+  } catch (err) {
+    toast('Erro ao processar foto', 'error');
+  }
+  photoInput.value = '';
+});
+
+function showPhotoPreview(blob) {
+  const url = URL.createObjectURL(blob);
+  photoPreview.innerHTML = `<img src="${url}" alt="Recibo">`;
+  photoPreview.classList.add('has-photo');
+  removePhotoBtn.hidden = false;
+  photoPreview.onclick = () => photoInput.click();
+}
+
+function clearPhotoPreview() {
+  pendingPhoto = null;
+  photoPreview.classList.remove('has-photo');
+  photoPreview.innerHTML = `
+    <button type="button" id="captureBtn" class="capture-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="4"/>
+      </svg>
+      <span>Tirar foto do recibo</span>
+    </button>`;
+  document.getElementById('captureBtn').addEventListener('click', () => photoInput.click());
+  removePhotoBtn.hidden = true;
+  photoPreview.onclick = null;
+}
+
+removePhotoBtn.addEventListener('click', clearPhotoPreview);
+
+/* ---------- Formulário ---------- */
+const form = document.getElementById('expenseForm');
+const editIdInput = document.getElementById('editId');
+const valueInput = document.getElementById('value');
+const dateInput = document.getElementById('date');
+const projectInput = document.getElementById('project');
+const categoryInput = document.getElementById('category');
+const notesInput = document.getElementById('notes');
+const saveBtn = document.getElementById('saveBtn');
+const cancelEditBtn = document.getElementById('cancelEdit');
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const value = parseValue(valueInput.value);
+  if (!value || value <= 0) { toast('Informe um valor válido', 'error'); return; }
+  if (!dateInput.value) { toast('Informe a data', 'error'); return; }
+  if (!projectInput.value.trim()) { toast('Informe o projeto', 'error'); return; }
+
+  const expense = {
+    date: dateInput.value,
+    value,
+    project: projectInput.value.trim(),
+    category: categoryInput.value,
+    notes: notesInput.value.trim(),
+    photo: pendingPhoto || null,
+    hasReceipt: !!pendingPhoto,
+    createdAt: Date.now()
+  };
+
+  try {
+    if (editingId) {
+      expense.id = editingId;
+      const existing = await dbGet(editingId);
+      expense.createdAt = existing?.createdAt || Date.now();
+      // Se não trocou a foto, mantém a original
+      if (!pendingPhoto && existing?.photo) {
+        expense.photo = existing.photo;
+        expense.hasReceipt = existing.hasReceipt;
+      }
+      await dbPut(expense);
+      toast('Gasto atualizado', 'success');
+    } else {
+      await dbAdd(expense);
+      toast('Gasto salvo', 'success');
+    }
+    resetForm();
+    document.querySelector('nav.tabs button[data-tab="list"]').click();
+  } catch (err) {
+    console.error(err);
+    toast('Erro ao salvar: ' + err.message, 'error');
+  }
+});
+
+cancelEditBtn.addEventListener('click', () => {
+  resetForm();
+  document.querySelector('nav.tabs button[data-tab="list"]').click();
+});
+
+function resetForm() {
+  editingId = null;
+  editIdInput.value = '';
+  valueInput.value = '';
+  dateInput.value = todayISO();
+  projectInput.value = '';
+  categoryInput.value = '';
+  notesInput.value = '';
+  clearPhotoPreview();
+  saveBtn.textContent = '💾 Salvar';
+  cancelEditBtn.hidden = true;
+}
+
+function loadIntoForm(expense) {
+  editingId = expense.id;
+  editIdInput.value = expense.id;
+  valueInput.value = String(expense.value).replace('.', ',');
+  dateInput.value = expense.date;
+  projectInput.value = expense.project || '';
+  categoryInput.value = expense.category || '';
+  notesInput.value = expense.notes || '';
+  pendingPhoto = expense.photo || null;
+  if (pendingPhoto) showPhotoPreview(pendingPhoto);
+  else clearPhotoPreview();
+  saveBtn.textContent = '💾 Atualizar';
+  cancelEditBtn.hidden = false;
+  document.querySelector('nav.tabs button[data-tab="new"]').click();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------- Filtros / Lista ---------- */
+const filterFrom = document.getElementById('filterFrom');
+const filterTo = document.getElementById('filterTo');
+const filterProject = document.getElementById('filterProject');
+
+[filterFrom, filterTo, filterProject].forEach(el =>
+  el.addEventListener('input', () => renderList())
+);
+
+function getFiltered() {
+  const from = filterFrom.value;
+  const to = filterTo.value;
+  const proj = filterProject.value.trim().toLowerCase();
+  return allExpenses.filter(e => {
+    if (from && e.date < from) return false;
+    if (to && e.date > to) return false;
+    if (proj && !(e.project || '').toLowerCase().includes(proj)) return false;
+    return true;
+  }).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+}
+
+function revokeAllUrls() {
+  objectUrls.forEach(url => URL.revokeObjectURL(url));
+  objectUrls.clear();
+}
+
+function getUrl(id, blob) {
+  if (!blob) return null;
+  if (!objectUrls.has(id)) objectUrls.set(id, URL.createObjectURL(blob));
+  return objectUrls.get(id);
+}
+
+async function renderList() {
+  revokeAllUrls();
+  allExpenses = await dbGetAll();
+  updateProjectDatalist();
+
+  const list = getFiltered();
+  const total = list.reduce((s, e) => s + e.value, 0);
+  document.getElementById('filterTotal').textContent = formatCurrency(total);
+  document.getElementById('filterCount').textContent = list.length;
+
+  const container = document.getElementById('expenseList');
+  if (!list.length) {
+    container.innerHTML = `<div class="empty-state">
+      <div class="icon">📭</div>
+      <p><strong>Nenhum gasto encontrado</strong></p>
+      <p>Ajuste os filtros ou registre um novo gasto.</p>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(e => {
+    const url = getUrl(e.id, e.photo);
+    const thumb = url
+      ? `<img src="${url}" alt="">`
+      : '📄';
+    const title = [e.project, e.category].filter(Boolean).join(' · ') || 'Sem título';
+    return `
+      <div class="expense-card" data-id="${e.id}">
+        <div class="card-header">
+          <div class="card-thumb">${thumb}</div>
+          <div class="card-info">
+            <div class="card-title">${escapeHtml(title)}</div>
+            <div class="card-date">${formatDate(e.date)}</div>
+          </div>
+          <div class="card-value">${formatCurrency(e.value)}</div>
+        </div>
+        <div class="card-details">
+          ${e.notes ? `<p>${escapeHtml(e.notes)}</p>` : ''}
+          ${url ? `<img src="${url}" alt="Recibo">` : '<p><em>Sem foto do recibo</em></p>'}
+          <div class="card-actions">
+            <button class="edit-btn">✏️ Editar</button>
+            <button class="delete-btn">🗑️ Excluir</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  // Eventos dos cards
+  container.querySelectorAll('.expense-card').forEach(card => {
+    const id = Number(card.dataset.id);
+    const header = card.querySelector('.card-header');
+    const details = card.querySelector('.card-details');
+    header.addEventListener('click', () => details.classList.toggle('open'));
+
+    card.querySelector('.edit-btn').addEventListener('click', async ev => {
+      ev.stopPropagation();
+      const expense = await dbGet(id);
+      if (expense) loadIntoForm(expense);
+    });
+
+    card.querySelector('.delete-btn').addEventListener('click', async ev => {
+      ev.stopPropagation();
+      if (!confirm('Excluir este gasto?')) return;
+      await dbDelete(id);
+      toast('Gasto excluído', 'success');
+      renderList();
+    });
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function updateProjectDatalist() {
+  const set = new Set();
+  allExpenses.forEach(e => { if (e.project) set.add(e.project); });
+  ['Pessoal', 'Hospital X'].forEach(p => set.add(p));
+  document.getElementById('projectList').innerHTML =
+    [...set].sort().map(p => `<option value="${escapeHtml(p)}">`).join('');
+}
+
+/* ---------- Resumo ---------- */
+const summaryFrom = document.getElementById('summaryFrom');
+const summaryTo = document.getElementById('summaryTo');
+
+[summaryFrom, summaryTo].forEach(el =>
+  el.addEventListener('input', renderSummary)
+);
+
+function getSummaryFiltered() {
+  const from = summaryFrom.value;
+  const to = summaryTo.value;
+  return allExpenses.filter(e => {
+    if (from && e.date < from) return false;
+    if (to && e.date > to) return false;
+    return true;
+  });
+}
+
+async function renderSummary() {
+  allExpenses = await dbGetAll();
+  const list = getSummaryFiltered();
+  const total = list.reduce((s, e) => s + e.value, 0);
+
+  document.getElementById('summaryTotal').textContent = formatCurrency(total);
+  document.getElementById('summaryCount').textContent = list.length;
+
+  renderGroupTable('byProjectTable', list, 'project');
+  renderGroupTable('byCategoryTable', list, 'category');
+}
+
+function renderGroupTable(tableId, list, field) {
+  const groups = {};
+  list.forEach(e => {
+    const key = e[field] || '(sem ' + field + ')';
+    if (!groups[key]) groups[key] = { count: 0, total: 0 };
+    groups[key].count++;
+    groups[key].total += e.value;
+  });
+  const rows = Object.entries(groups)
+    .sort((a, b) => b[1].total - a[1].total);
+
+  const table = document.getElementById(tableId);
+  if (!rows.length) {
+    table.innerHTML = '<tr><td style="color:var(--muted);text-align:center;padding:16px">Nenhum dado no período</td></tr>';
+    return;
+  }
+  const header = `<tr><th>${field === 'project' ? 'Projeto' : 'Categoria'}</th><th>Qtd</th><th>Total</th></tr>`;
+  const body = rows.map(([k, v]) =>
+    `<tr><td>${escapeHtml(k)}</td><td>${v.count}</td><td>${formatCurrency(v.total)}</td></tr>`
+  ).join('');
+  table.innerHTML = header + body;
+}
+
+/* ---------- Exportação CSV ---------- */
+function escapeCSV(v) {
+  v = String(v ?? '');
+  if (/[;"\n\r]/.test(v)) return '"' + v.replace(/"/g, '""') + '"';
+  return v;
+}
+
+function buildCSV(expenses) {
+  const headers = ['Data', 'Valor (R$)', 'Projeto', 'Categoria', 'Observações', 'Tem Recibo', 'ID'];
+  const rows = expenses.map(e => [
+    formatDate(e.date),
+    e.value.toFixed(2).replace('.', ','),
+    e.project || '',
+    e.category || '',
+    e.notes || '',
+    e.hasReceipt ? 'Sim' : 'Não',
+    e.id
+  ]);
+  const lines = [headers, ...rows].map(r => r.map(escapeCSV).join(';')).join('\r\n');
+  return '\uFEFF' + lines; // BOM para Excel reconhecer UTF-8
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportCSV(expenses, filename) {
+  if (!expenses.length) { toast('Nenhum gasto para exportar', 'error'); return; }
+  const csv = buildCSV(expenses);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  downloadBlob(blob, filename);
+  toast(`Exportado: ${expenses.length} gasto(s)`, 'success');
+}
+
+document.getElementById('exportFilteredBtn').addEventListener('click', () => {
+  const list = getSummaryFiltered();
+  const name = `gastos_${summaryFrom.value || 'inicio'}_a_${summaryTo.value || 'fim'}.csv`;
+  exportCSV(list, name);
+});
+
+document.getElementById('exportAllBtn').addEventListener('click', async () => {
+  const all = await dbGetAll();
+  exportCSV(all, `gastos_todos_${todayISO()}.csv`);
+});
+
+document.getElementById('shareBtn').addEventListener('click', async () => {
+  const list = getSummaryFiltered();
+  if (!list.length) { toast('Nenhum gasto para compartilhar', 'error'); return; }
+  const csv = buildCSV(list);
+  const filename = `gastos_${summaryFrom.value || 'inicio'}_a_${summaryTo.value || 'fim'}.csv`;
+  const file = new File([csv], filename, { type: 'text/csv' });
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({
+        files: [file],
+        title: 'MyCreditCard - Gastos',
+        text: `Relatório de gastos (${list.length} lançamentos)`
+      });
+    } catch (err) {
+      if (err.name !== 'AbortError') toast('Não foi possível compartilhar', 'error');
+    }
+  } else {
+    // Fallback: baixa o arquivo para o usuário anexar manualmente
+    downloadBlob(file, filename);
+    toast('Arquivo baixado. Anexe ao e-mail manualmente.', 'success');
+  }
+});
+
+/* ---------- PWA: manifest via Blob ---------- */
+function generateIcon(size) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#2563eb';
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = '#fff';
+  ctx.font = `bold ${size * 0.42}px -apple-system, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('MC', size / 2, size / 2);
+  return c.toDataURL('image/png');
+}
+
+const manifest = {
+  name: 'MyCreditCard',
+  short_name: 'MyCreditCard',
+  description: 'Controle de gastos pessoais e corporativos',
+  start_url: '.',
+  display: 'standalone',
+  background_color: '#ffffff',
+  theme_color: '#2563eb',
+  icons: [
+    { src: generateIcon(192), sizes: '192x192', type: 'image/png' },
+    { src: generateIcon(512), sizes: '512x512', type: 'image/png' }
+  ]
+};
+const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+document.getElementById('manifest').href = URL.createObjectURL(manifestBlob);
+
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBtn').hidden = false;
+});
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBtn').hidden = true;
+});
+
+/* ---------- Init ---------- */
+(async function init() {
+  const mr = monthRange();
+  summaryFrom.value = mr.from;
+  summaryTo.value = mr.to;
+  dateInput.value = todayISO();
+
+  // Popula cache inicial e datalist
+  allExpenses = await dbGetAll();
+  updateProjectDatalist();
+
+  // Se nunca usou, mostra dica
+  if (allExpenses.length === 0) {
+    console.log('MyCreditCard pronto. Nenhum gasto registrado ainda.');
+  }
+})();
+</script>
+
+</body>
+</html>
